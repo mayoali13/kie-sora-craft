@@ -1,0 +1,105 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      throw new Error('Missing authorization header');
+    }
+
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    const { prompt, aspect_ratio, n_frames, remove_watermark } = await req.json();
+
+    if (!prompt || prompt.length > 5000) {
+      throw new Error('Invalid prompt');
+    }
+
+    console.log('Creating video generation task for user:', user.id);
+
+    const kieApiKey = Deno.env.get('KIE_AI_API_KEY');
+    if (!kieApiKey) {
+      throw new Error('KIE_AI_API_KEY not configured');
+    }
+
+    const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${kieApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'sora-2-text-to-video',
+        input: {
+          prompt,
+          aspect_ratio: aspect_ratio || 'landscape',
+          n_frames: n_frames || '10',
+          remove_watermark: remove_watermark !== false,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('KIE.ai API error:', response.status, errorText);
+      throw new Error(`Failed to create task: ${response.status}`);
+    }
+
+    const result = await response.json();
+    
+    if (result.code !== 200 || !result.data?.taskId) {
+      throw new Error('Invalid response from KIE.ai API');
+    }
+
+    const { data: taskData, error: insertError } = await supabaseClient
+      .from('generation_tasks')
+      .insert({
+        user_id: user.id,
+        task_id: result.data.taskId,
+        prompt,
+        aspect_ratio: aspect_ratio || 'landscape',
+        n_frames: n_frames || '10',
+        remove_watermark: remove_watermark !== false,
+        state: 'waiting',
+      })
+      .select()
+      .single();
+
+    if (insertError) {
+      console.error('Database insert error:', insertError);
+      throw new Error('Failed to save task to database');
+    }
+
+    console.log('Task created successfully:', result.data.taskId);
+
+    return new Response(
+      JSON.stringify({ success: true, taskId: result.data.taskId, dbId: taskData.id }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('Error in create-video-task:', error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

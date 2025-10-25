@@ -1,0 +1,319 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useToast } from '@/hooks/use-toast';
+import { Video, LogOut, Loader2, Download, AlertCircle } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+
+interface GenerationTask {
+  id: string;
+  prompt: string;
+  aspect_ratio: string;
+  n_frames: string;
+  state: string;
+  result_urls: string[] | null;
+  fail_msg: string | null;
+  created_at: string;
+  task_id: string;
+}
+
+export default function Dashboard() {
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
+  const [prompt, setPrompt] = useState('');
+  const [aspectRatio, setAspectRatio] = useState('landscape');
+  const [nFrames, setNFrames] = useState('10');
+  const [removeWatermark, setRemoveWatermark] = useState(true);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [tasks, setTasks] = useState<GenerationTask[]>([]);
+  const [loadingTasks, setLoadingTasks] = useState(true);
+
+  useEffect(() => {
+    loadTasks();
+  }, []);
+
+  const loadTasks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('generation_tasks')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setTasks(data || []);
+    } catch (error) {
+      console.error('Error loading tasks:', error);
+    } finally {
+      setLoadingTasks(false);
+    }
+  };
+
+  const checkTaskStatus = async (taskId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke('check-video-status', {
+        body: { taskId },
+      });
+
+      if (error) throw error;
+      
+      await loadTasks();
+      
+      if (data?.data?.state === 'success') {
+        toast({
+          title: 'Video Ready!',
+          description: 'Your video has been generated successfully.',
+        });
+      } else if (data?.data?.state === 'fail') {
+        toast({
+          title: 'Generation Failed',
+          description: data?.data?.failMsg || 'Unknown error occurred',
+          variant: 'destructive',
+        });
+      }
+    } catch (error: any) {
+      console.error('Error checking status:', error);
+    }
+  };
+
+  const handleGenerate = async () => {
+    if (!prompt.trim()) {
+      toast({
+        title: 'Error',
+        description: 'Please enter a prompt',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (prompt.length > 5000) {
+      toast({
+        title: 'Error',
+        description: 'Prompt must be less than 5000 characters',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('create-video-task', {
+        body: {
+          prompt,
+          aspect_ratio: aspectRatio,
+          n_frames: nFrames,
+          remove_watermark: removeWatermark,
+        },
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Generation Started!',
+        description: 'Your video is being generated. This may take a few minutes.',
+      });
+
+      setPrompt('');
+      await loadTasks();
+
+      setTimeout(() => {
+        if (data?.taskId) {
+          checkTaskStatus(data.taskId);
+        }
+      }, 10000);
+    } catch (error: any) {
+      console.error('Error generating video:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to start video generation',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-hero">
+      <nav className="border-b border-border/50 bg-card/50 backdrop-blur-sm">
+        <div className="container mx-auto flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary">
+              <Video className="h-6 w-6 text-white" />
+            </div>
+            <span className="text-xl font-bold">Sora AI Studio</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <Button variant="outline" onClick={signOut} size="sm">
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      <main className="container mx-auto px-6 py-8">
+        <div className="mb-8">
+          <h1 className="mb-2 text-3xl font-bold">Create Your Video</h1>
+          <p className="text-muted-foreground">
+            Describe your vision and let AI bring it to life
+          </p>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-2">
+          <Card className="border-border/50 shadow-card">
+            <CardHeader>
+              <CardTitle>Generation Settings</CardTitle>
+              <CardDescription>Configure your video parameters</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="prompt">Prompt</Label>
+                <Textarea
+                  id="prompt"
+                  placeholder="A professor stands at the front of a lively classroom..."
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={6}
+                  maxLength={5000}
+                  disabled={isGenerating}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {prompt.length}/5000 characters
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="aspect-ratio">Aspect Ratio</Label>
+                  <Select value={aspectRatio} onValueChange={setAspectRatio} disabled={isGenerating}>
+                    <SelectTrigger id="aspect-ratio">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="landscape">Landscape</SelectItem>
+                      <SelectItem value="portrait">Portrait</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="duration">Duration</Label>
+                  <Select value={nFrames} onValueChange={setNFrames} disabled={isGenerating}>
+                    <SelectTrigger id="duration">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 seconds</SelectItem>
+                      <SelectItem value="15">15 seconds</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label htmlFor="watermark">Remove Watermark</Label>
+                <Switch
+                  id="watermark"
+                  checked={removeWatermark}
+                  onCheckedChange={setRemoveWatermark}
+                  disabled={isGenerating}
+                />
+              </div>
+
+              <Button
+                onClick={handleGenerate}
+                disabled={isGenerating || !prompt.trim()}
+                className="w-full bg-gradient-primary hover:shadow-glow"
+              >
+                {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isGenerating ? 'Generating...' : 'Generate Video'}
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/50 shadow-card">
+            <CardHeader>
+              <CardTitle>Generation History</CardTitle>
+              <CardDescription>Your recent video generations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loadingTasks ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : tasks.length === 0 ? (
+                <div className="py-8 text-center text-muted-foreground">
+                  No videos generated yet. Create your first one!
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {tasks.map((task) => (
+                    <div
+                      key={task.id}
+                      className="rounded-lg border border-border bg-card p-4 hover:shadow-glow transition-all"
+                    >
+                      <div className="mb-2 flex items-start justify-between">
+                        <p className="text-sm font-medium line-clamp-2">{task.prompt}</p>
+                        {task.state === 'waiting' && (
+                          <Loader2 className="h-4 w-4 animate-spin text-primary flex-shrink-0" />
+                        )}
+                        {task.state === 'success' && (
+                          <span className="text-xs bg-accent/20 text-accent px-2 py-1 rounded">Success</span>
+                        )}
+                        {task.state === 'fail' && (
+                          <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>{task.aspect_ratio}</span>
+                        <span>•</span>
+                        <span>{task.n_frames}s</span>
+                        <span>•</span>
+                        <span>{new Date(task.created_at).toLocaleDateString()}</span>
+                      </div>
+                      {task.state === 'success' && task.result_urls && task.result_urls.length > 0 && (
+                        <div className="mt-3">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => window.open(task.result_urls![0], '_blank')}
+                          >
+                            <Download className="mr-2 h-4 w-4" />
+                            Download Video
+                          </Button>
+                        </div>
+                      )}
+                      {task.state === 'waiting' && (
+                        <div className="mt-3">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => checkTaskStatus(task.task_id)}
+                          >
+                            Check Status
+                          </Button>
+                        </div>
+                      )}
+                      {task.state === 'fail' && task.fail_msg && (
+                        <p className="mt-2 text-xs text-destructive">{task.fail_msg}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}
