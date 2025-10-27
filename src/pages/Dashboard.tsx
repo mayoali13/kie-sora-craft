@@ -356,11 +356,19 @@ export default function Dashboard() {
   };
 
   const generatingTasks = tasks.filter(t => t.state === 'waiting' || t.state === 'generating');
-  const completedTasks = tasks.filter(t => t.state === 'success' || t.state === 'fail' || t.state === 'segments_ready');
+  
+  // Only show combined videos in Combined tab (generation_type === 'combined')
   const combinedVideos = tasks.filter(t => 
-    (t.generation_type === 'combined' || (t.is_long_video && t.state === 'success')) && 
+    t.generation_type === 'combined' && 
+    t.state === 'success' &&
     t.result_urls && 
     t.result_urls.length > 0
+  );
+  
+  // Library shows all videos EXCEPT combined ones (those go to Combined tab)
+  const completedTasks = tasks.filter(t => 
+    (t.state === 'success' || t.state === 'fail' || t.state === 'segments_ready') &&
+    t.generation_type !== 'combined'  // Exclude combined videos from library
   );
 
   const getTaskProgress = (task: GenerationTask) => {
@@ -423,11 +431,12 @@ export default function Dashboard() {
       if (error) throw error;
 
       toast({
-        title: 'Videos combined successfully',
-        description: 'Your combined video is ready',
+        title: 'Videos combined successfully!',
+        description: 'Check the Combined tab to view and download',
       });
 
       setSelectedVideoIds([]);
+      setActiveTab('combined'); // Switch to Combined tab
       await loadTasks();
       await loadCoins();
     } catch (error: any) {
@@ -830,10 +839,13 @@ export default function Dashboard() {
                 <Card className="border-border/40 bg-card/30 backdrop-blur-sm">
                   <CardContent className="py-16 text-center">
                     <Link2 className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
-                    <p className="text-lg text-muted-foreground">No combined videos yet</p>
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Select multiple videos in the Library and combine them
+                    <p className="text-lg font-semibold text-muted-foreground">No combined videos yet</p>
+                    <p className="text-sm text-muted-foreground mt-3 mb-6 max-w-md mx-auto">
+                      Go to the <strong>Library</strong> tab, select 2 or more videos using the checkboxes, then click the <strong>"Combine Videos"</strong> button that appears at the bottom
                     </p>
+                    <Button onClick={() => setActiveTab('history')} variant="outline">
+                      Go to Library
+                    </Button>
                   </CardContent>
                 </Card>
               ) : (
@@ -937,7 +949,7 @@ export default function Dashboard() {
                         ) : (
                           <>
                             <Link2 className="mr-2 h-4 w-4" />
-                            Combine Videos • 1 coin
+                            Combine Videos{selectedVideoIds.length >= 2 ? ` (${selectedVideoIds.length})` : ''} • 1 coin
                           </>
                         )}
                       </Button>
@@ -959,9 +971,12 @@ export default function Dashboard() {
                   <CardContent className="py-16 text-center">
                     <Video className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
                     <p className="text-lg text-muted-foreground">Your video library is empty</p>
-                    <p className="text-sm text-muted-foreground mt-2">
+                    <p className="text-sm text-muted-foreground mt-2 mb-6">
                       Create your first video to see it here
                     </p>
+                    <Button onClick={() => setActiveTab('generate')}>
+                      Create Video
+                    </Button>
                   </CardContent>
                 </Card>
               ) : (
