@@ -19,6 +19,7 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const falApiKey = Deno.env.get('FAL_AI_API_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const { data: { user }, error: authError } = await supabase.auth.getUser(
@@ -40,7 +41,6 @@ serve(async (req) => {
     if (taskId) {
       console.log(`Combining video segments for task: ${taskId}`);
       
-      // Fetch the task with all segments
       const { data: task, error: taskError } = await supabase
         .from('generation_tasks')
         .select('*')
@@ -74,27 +74,80 @@ serve(async (req) => {
       throw new Error('Either taskId or videoUrls array must be provided');
     }
     
-    // Create organized folder structure: {user_id}/videos/{project_name}/
-    // This matches the RLS policy which expects user_id as the first folder
-    const sanitizedProjectName = projectName.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const basePath = `${userId}/videos/${sanitizedProjectName}`;
-    const segmentsPath = basePath;
+    console.log(`Starting FFmpeg-based video merging using fal.ai for ${segmentUrls.length} videos`);
     
-    console.log(`Creating seamless playback for ${segmentUrls.length} videos`);
+    // Use fal.ai FFmpeg API to merge videos
+    const mergeResponse = await fetch('https://queue.fal.run/fal-ai/ffmpeg-api/merge-videos', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Key ${falApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        video_urls: segmentUrls
+      })
+    });
     
-    // Create a task record with all video URLs for seamless sequential playback
+    if (!mergeResponse.ok) {
+      const errorText = await mergeResponse.text();
+      console.error('fal.ai merge error:', errorText);
+      throw new Error(`Video merge failed: ${errorText}`);
+    }
+    
+    const mergeResult = await mergeResponse.json();
+    console.log('fal.ai merge initiated:', mergeResult);
+    
+    // Get the request ID and poll for completion
+    const requestId = mergeResult.request_id;
+    
+    // Poll for result (fal.ai processes async)
+    let mergedVideoUrl: string | null = null;
+    let attempts = 0;
+    const maxAttempts = 60; // 5 minutes max
+    
+    while (attempts < maxAttempts && !mergedVideoUrl) {
+      await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
+      
+      const statusResponse = await fetch(`https://queue.fal.run/fal-ai/ffmpeg-api/merge-videos/requests/${requestId}/status`, {
+        headers: {
+          'Authorization': `Key ${falApiKey}`
+        }
+      });
+      
+      if (statusResponse.ok) {
+        const statusData = await statusResponse.json();
+        console.log(`Merge status (attempt ${attempts + 1}):`, statusData.status);
+        
+        if (statusData.status === 'COMPLETED') {
+          mergedVideoUrl = statusData.output?.video_url || statusData.output?.video?.url;
+          break;
+        } else if (statusData.status === 'FAILED') {
+          throw new Error('Video merge failed on fal.ai');
+        }
+      }
+      
+      attempts++;
+    }
+    
+    if (!mergedVideoUrl) {
+      throw new Error('Video merge timed out - please try with fewer or shorter videos');
+    }
+    
+    console.log(`Video merging complete: ${mergedVideoUrl}`);
+    
+    // Create a task record with the merged video
     const { data: newTask, error: createError } = await supabase
       .from('generation_tasks')
       .insert({
         user_id: userId,
-        prompt: `Combined from ${segmentUrls.length} videos`,
+        prompt: `Merged from ${segmentUrls.length} videos using FFmpeg`,
         project_name: projectName,
         generation_type: 'combined',
         state: 'success',
-        result_urls: segmentUrls,  // All video URLs for seamless playback
-        segment_urls: segmentUrls,  // Store segments for reference
+        result_urls: [mergedVideoUrl],  // Single merged video URL
+        segment_urls: segmentUrls,  // Store original segments for reference
         aspect_ratio: 'landscape',
-        n_frames: `${segmentUrls.length * 10}`,  // Total duration estimate
+        n_frames: `${segmentUrls.length * 10}`,
         remove_watermark: true,
         is_long_video: true,
         total_segments: segmentUrls.length,
@@ -110,15 +163,15 @@ serve(async (req) => {
       throw createError;
     }
     
-    console.log(`Seamless playback task created with ${segmentUrls.length} videos`);
+    console.log(`Merged video task created successfully`);
     
     return new Response(
       JSON.stringify({ 
         success: true,
         taskId: newTask.id,
-        videoUrls: segmentUrls,
+        videoUrl: mergedVideoUrl,
         totalSegments: segmentUrls.length,
-        message: `${segmentUrls.length} videos ready for seamless playback`
+        message: `${segmentUrls.length} videos merged into one using FFmpeg`
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
