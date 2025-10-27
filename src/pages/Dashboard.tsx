@@ -28,6 +28,7 @@ interface GenerationTask {
   total_segments: number | null;
   completed_segments: number | null;
   segment_urls: any;
+  project_name: string;
 }
 
 export default function Dashboard() {
@@ -49,6 +50,8 @@ export default function Dashboard() {
   const [userPlan, setUserPlan] = useState<string>('free');
   const [isAdmin, setIsAdmin] = useState(false);
   const [loadingCoins, setLoadingCoins] = useState(true);
+  const [projectName, setProjectName] = useState('');
+  const [activeTab, setActiveTab] = useState<'generate' | 'history' | 'files'>('generate');
 
   useEffect(() => {
     loadTasks();
@@ -210,6 +213,15 @@ export default function Dashboard() {
       return;
     }
 
+    if (!projectName.trim()) {
+      toast({
+        title: 'Error',
+        description: 'Please enter a project name',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     if (generationType === 'image' && !sourceImage) {
       toast({
         title: 'Error',
@@ -304,6 +316,8 @@ export default function Dashboard() {
               is_long_video: true,
               segment_index: i,
               total_segments: segments.length,
+              project_name: projectName,
+              target_duration: videoDuration,
             },
           });
 
@@ -337,6 +351,7 @@ export default function Dashboard() {
             aspect_ratio: aspectRatio,
             n_frames: nFrames,
             remove_watermark: removeWatermark,
+            project_name: projectName,
           },
         });
 
@@ -355,6 +370,7 @@ export default function Dashboard() {
       }
 
       setPrompt('');
+      setProjectName('');
       setSourceImage(null);
       setImagePreview(null);
       await loadTasks();
@@ -415,13 +431,38 @@ export default function Dashboard() {
       </nav>
 
       <main className="container mx-auto px-6 py-8">
-        <div className="mb-8">
-          <h1 className="mb-2 text-3xl font-bold">Create Your Video</h1>
-          <p className="text-muted-foreground">
-            Describe your vision and let AI bring it to life
-          </p>
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="mb-2 text-3xl font-bold">Sora AI Studio</h1>
+            <p className="text-muted-foreground">
+              Create, manage, and download your AI-generated videos
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant={activeTab === 'generate' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('generate')}
+            >
+              Create Video
+            </Button>
+            <Button
+              variant={activeTab === 'history' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('history')}
+            >
+              <Clock className="mr-2 h-4 w-4" />
+              History
+            </Button>
+            <Button
+              variant={activeTab === 'files' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('files')}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              My Files
+            </Button>
+          </div>
         </div>
 
+        {activeTab === 'generate' && (
         <div className="grid gap-8 lg:grid-cols-2">
           <Card className="border-border/50 shadow-card">
             <CardHeader>
@@ -441,6 +482,23 @@ export default function Dashboard() {
                     <Label htmlFor="image" className="font-normal cursor-pointer">Image to Video</Label>
                   </div>
                 </RadioGroup>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="project-name">Project Name *</Label>
+                <input
+                  id="project-name"
+                  type="text"
+                  placeholder="My Awesome Video Project"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  disabled={isGenerating}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  maxLength={100}
+                />
+                <p className="text-xs text-muted-foreground">
+                  This name will be used for organizing your video files
+                </p>
               </div>
 
               {generationType === 'text' ? (
@@ -599,8 +657,11 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
+        </div>
+        )}
 
-          <Card className="border-border/50 shadow-card">
+        {activeTab === 'history' && (
+          <Card className="border-border/50 shadow-card max-w-4xl mx-auto">
             <CardHeader>
               <CardTitle>Generation History</CardTitle>
               <CardDescription>Your recent video generations</CardDescription>
@@ -633,7 +694,9 @@ export default function Dashboard() {
                           <AlertCircle className="h-4 w-4 text-destructive flex-shrink-0" />
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
+                        <span className="font-semibold">{task.project_name}</span>
+                        <span>•</span>
                         <span>{task.aspect_ratio}</span>
                         <span>•</span>
                         <span>{task.n_frames}s</span>
@@ -703,7 +766,103 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
-        </div>
+        )}
+
+        {activeTab === 'files' && (
+          <Card className="border-border/50 shadow-card max-w-4xl mx-auto">
+            <CardHeader>
+              <CardTitle>My Project Files</CardTitle>
+              <CardDescription>Browse and download your generated videos organized by project</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loadingTasks ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : tasks.filter(t => t.state === 'success').length === 0 ? (
+                <div className="py-8 text-center text-muted-foreground">
+                  No completed projects yet. Generate videos to see them here!
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {Array.from(new Set(tasks.filter(t => t.state === 'success').map(t => t.project_name))).map((projectName) => {
+                    const projectTasks = tasks.filter(t => t.project_name === projectName && t.state === 'success');
+                    const hasSegments = projectTasks.some(t => t.is_long_video && t.segment_urls);
+                    const finalVideo = projectTasks.find(t => t.result_urls && t.result_urls.length > 0);
+                    
+                    return (
+                      <div key={projectName} className="rounded-lg border border-border bg-card p-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h3 className="font-semibold text-lg">{projectName}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              {projectTasks.length} video{projectTasks.length > 1 ? 's' : ''}
+                            </p>
+                          </div>
+                          {hasSegments && (
+                            <Badge variant="outline">
+                              <Crown className="h-3 w-3 mr-1" />
+                              Long Video Project
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        {finalVideo && (
+                          <div className="mb-4">
+                            <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
+                              <Download className="h-4 w-4" />
+                              Final Video
+                            </h4>
+                            <div className="space-y-2">
+                              <video
+                                src={finalVideo.result_urls![0]}
+                                controls
+                                className="w-full rounded-lg border border-border"
+                                preload="metadata"
+                              />
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => window.open(finalVideo.result_urls![0], '_blank')}
+                              >
+                                <Download className="mr-2 h-4 w-4" />
+                                Download Final Video
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {hasSegments && (
+                          <div>
+                            <h4 className="text-sm font-medium mb-2">Segment Videos</h4>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                              {projectTasks.map((task) => {
+                                const segments = task.segment_urls as string[] || [];
+                                return segments.map((segmentUrl, idx) => (
+                                  <Button
+                                    key={`${task.id}-${idx}`}
+                                    size="sm"
+                                    variant="outline"
+                                    className="text-xs"
+                                    onClick={() => window.open(segmentUrl, '_blank')}
+                                  >
+                                    <Download className="mr-1 h-3 w-3" />
+                                    Segment {idx + 1}
+                                  </Button>
+                                ));
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );

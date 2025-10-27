@@ -52,9 +52,11 @@ serve(async (req) => {
     
     console.log(`Task has ${segmentUrls.length} segments ready to combine`);
     
-    // Create organized folder structure: videos/{user_id}/{task_id}/segments/
-    const basePath = `videos/${task.user_id}/${taskId}`;
-    const segmentsPath = `${basePath}/segments`;
+    // Create organized folder structure: videos/{user_id}/{project_name}/
+    const projectName = task.project_name || 'Untitled Project';
+    const sanitizedProjectName = projectName.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const basePath = `videos/${task.user_id}/${sanitizedProjectName}`;
+    const segmentsPath = basePath;
     
     // Download all video segments and store them in organized folders
     const videoBlobs: Uint8Array[] = [];
@@ -71,7 +73,7 @@ serve(async (req) => {
         const segmentBlob = new Uint8Array(arrayBuffer);
         videoBlobs.push(segmentBlob);
         
-        // Store each segment in organized folder
+        // Store each segment in project folder
         const segmentFileName = `${segmentsPath}/segment_${i + 1}.mp4`;
         const { error: segmentUploadError } = await supabase.storage
           .from('video-source-images')
@@ -109,9 +111,9 @@ serve(async (req) => {
     
     console.log(`Merged video size: ${mergedVideo.length} bytes`);
     
-    // Upload merged video to organized folder: videos/{user_id}/{task_id}/full_video/
-    const fullVideoPath = `${basePath}/full_video`;
-    const fileName = `${fullVideoPath}/merged.mp4`;
+    // Upload merged video to Final Video subfolder
+    const fullVideoPath = `${basePath}/Final Video`;
+    const fileName = `${fullVideoPath}/final_video.mp4`;
     const { error: uploadError } = await supabase.storage
       .from('video-source-images')
       .upload(fileName, mergedVideo, {

@@ -35,7 +35,7 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { generation_type, prompt, source_image_url, aspect_ratio, n_frames, remove_watermark } = await req.json();
+    const { generation_type, prompt, source_image_url, aspect_ratio, n_frames, remove_watermark, project_name, is_long_video, target_duration } = await req.json();
 
     if (generation_type === 'text' && (!prompt || prompt.length > 5000)) {
       throw new Error('Invalid prompt');
@@ -145,6 +145,9 @@ serve(async (req) => {
         aspect_ratio: aspect_ratio || 'landscape',
         n_frames: n_frames || '10',
         remove_watermark: remove_watermark !== false,
+        project_name: project_name || 'Untitled Project',
+        is_long_video: is_long_video || false,
+        total_segments: is_long_video ? Math.ceil((target_duration || 10) / 10) : null,
         state: 'waiting',
       })
       .select()

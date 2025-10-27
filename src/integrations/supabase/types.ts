@@ -27,6 +27,7 @@ export type Database = {
           id: string
           is_long_video: boolean | null
           n_frames: string
+          project_name: string
           prompt: string
           remove_watermark: boolean
           result_urls: string[] | null
@@ -49,6 +50,7 @@ export type Database = {
           id?: string
           is_long_video?: boolean | null
           n_frames?: string
+          project_name?: string
           prompt: string
           remove_watermark?: boolean
           result_urls?: string[] | null
@@ -71,6 +73,7 @@ export type Database = {
           id?: string
           is_long_video?: boolean | null
           n_frames?: string
+          project_name?: string
           prompt?: string
           remove_watermark?: boolean
           result_urls?: string[] | null
