@@ -15,7 +15,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
-import { SequentialVideoPlayer } from '@/components/SequentialVideoPlayer';
 
 
 interface GenerationTask {
@@ -861,9 +860,9 @@ export default function Dashboard() {
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {combinedVideos.map((task) => {
-                    const videoUrls = (task.result_urls && Array.isArray(task.result_urls)) ? task.result_urls : [];
+                    const videoUrl = task.result_urls?.[0] || null;
                     
-                    if (videoUrls.length === 0) return null;
+                    if (!videoUrl) return null;
                     
                     return (
                       <Card 
@@ -871,10 +870,12 @@ export default function Dashboard() {
                         className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-all"
                       >
                         <div className="aspect-video bg-muted/20 relative overflow-hidden">
-                          {/* Sequential Video Player - plays all videos back-to-back */}
-                          <SequentialVideoPlayer 
-                            videoUrls={videoUrls}
-                            className="w-full h-full"
+                          {/* Single merged video */}
+                          <video 
+                            src={videoUrl} 
+                            controls
+                            className="w-full h-full object-cover"
+                            preload="metadata"
                           />
                           
                           <div className="absolute top-3 right-3 z-10">
@@ -887,7 +888,7 @@ export default function Dashboard() {
                           {task.total_segments && (
                             <Badge className="absolute bottom-3 left-3 z-10 rounded-full backdrop-blur-xl bg-background/90 border-0 shadow-lg">
                               <Link2 className="h-3 w-3 mr-1" />
-                              {task.total_segments} videos • ~{task.total_segments * 10}s
+                              {task.total_segments} videos merged with FFmpeg
                             </Badge>
                           )}
                         </div>
@@ -896,7 +897,7 @@ export default function Dashboard() {
                           <div>
                             <p className="font-medium line-clamp-1">{task.project_name || 'Combined Video'}</p>
                             <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                              {task.prompt || `${task.total_segments || 'Multiple'} segments combined`}
+                              {task.prompt || `${task.total_segments || 'Multiple'} segments merged`}
                             </p>
                             <p className="text-xs text-muted-foreground mt-1">
                               {new Date(task.complete_time || task.created_at).toLocaleDateString()}
@@ -908,21 +909,18 @@ export default function Dashboard() {
                               variant="outline" 
                               size="sm" 
                               className="flex-1 rounded-full" 
-                              onClick={async () => {
-                                toast({ title: 'Downloading...', description: `Preparing ${videoUrls.length} videos` });
-                                // Download all videos as individual files
-                                for (let i = 0; i < videoUrls.length; i++) {
-                                  const link = document.createElement('a');
-                                  link.href = videoUrls[i];
-                                  link.download = `${task.project_name || 'combined'}_segment_${i + 1}.mp4`;
-                                  link.click();
-                                  await new Promise(resolve => setTimeout(resolve, 500));
-                                }
-                                toast({ title: 'Download complete!', description: `${videoUrls.length} videos downloaded` });
+                              onClick={() => {
+                                const link = document.createElement('a');
+                                link.href = videoUrl;
+                                link.download = `${task.project_name || 'combined'}_merged.mp4`;
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                                toast({ title: 'Download started!', description: 'Your merged video is downloading' });
                               }}
                             >
                               <Download className="mr-2 h-4 w-4" />
-                              Download All ({videoUrls.length})
+                              Download Merged Video
                             </Button>
                           </div>
                         </CardContent>
