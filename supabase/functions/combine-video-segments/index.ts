@@ -74,9 +74,10 @@ serve(async (req) => {
       throw new Error('Either taskId or videoUrls array must be provided');
     }
     
-    // Create organized folder structure: videos/{user_id}/{project_name}/
+    // Create organized folder structure: {user_id}/videos/{project_name}/
+    // This matches the RLS policy which expects user_id as the first folder
     const sanitizedProjectName = projectName.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const basePath = `videos/${userId}/${sanitizedProjectName}`;
+    const basePath = `${userId}/videos/${sanitizedProjectName}`;
     const segmentsPath = basePath;
     
     // Download all video segments and store them in organized folders
