@@ -44,6 +44,7 @@ export default function Dashboard() {
   const [videoDuration, setVideoDuration] = useState<number>(10);
   const [removeWatermark, setRemoveWatermark] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [userCoins, setUserCoins] = useState<number>(0);
@@ -327,6 +328,13 @@ export default function Dashboard() {
       }
 
       if (isLongVideo) {
+        // Show analyzing toast
+        setIsAnalyzing(true);
+        toast({
+          title: 'Analyzing Script...',
+          description: 'AI is analyzing your prompt to suggest ideal scenes',
+        });
+
         // Split prompt into segments using AI analysis
         const { data: segmentData, error: segmentError } = await supabase.functions.invoke('split-prompt-segments', {
           body: {
@@ -334,6 +342,8 @@ export default function Dashboard() {
             targetDuration: videoDuration
           }
         });
+
+        setIsAnalyzing(false);
 
         if (segmentError) throw segmentError;
 
@@ -429,6 +439,7 @@ export default function Dashboard() {
       });
     } finally {
       setIsGenerating(false);
+      setIsAnalyzing(false);
     }
   };
 
@@ -685,11 +696,12 @@ export default function Dashboard() {
 
               <Button
                 onClick={handleGenerate}
-                disabled={isGenerating || (generationType === 'text' ? !prompt.trim() : !sourceImage) || (userPlan !== 'pro' && userCoins < 1)}
+                disabled={isGenerating || isAnalyzing || (generationType === 'text' ? !prompt.trim() : !sourceImage) || (userPlan !== 'pro' && userCoins < 1)}
                 className="w-full bg-gradient-primary hover:shadow-glow"
               >
-                {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isGenerating ? 'Generating...' : 
+                {(isGenerating || isAnalyzing) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isAnalyzing ? 'Analyzing Script...' :
+                  isGenerating ? 'Generating...' : 
                   userPlan === 'pro' && videoDuration > 10 ? 
                     `Generate Long Video (${Math.ceil(videoDuration / 10)} segments)` :
                   userCoins < 1 ? 'Insufficient Coins' : 
