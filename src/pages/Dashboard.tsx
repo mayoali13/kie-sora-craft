@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
+import { SequentialVideoPlayer } from '@/components/SequentialVideoPlayer';
 
 
 interface GenerationTask {
@@ -860,9 +861,9 @@ export default function Dashboard() {
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {combinedVideos.map((task) => {
-                    const videoUrl = task.result_urls && task.result_urls[0] ? task.result_urls[0] : null;
+                    const videoUrls = (task.result_urls && Array.isArray(task.result_urls)) ? task.result_urls : [];
                     
-                    if (!videoUrl) return null;
+                    if (videoUrls.length === 0) return null;
                     
                     return (
                       <Card 
@@ -870,11 +871,10 @@ export default function Dashboard() {
                         className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-all"
                       >
                         <div className="aspect-video bg-muted/20 relative overflow-hidden">
-                          {/* Combined Video Player */}
-                          <video
-                            src={videoUrl}
-                            controls
-                            className="w-full h-full object-cover"
+                          {/* Sequential Video Player - plays all videos back-to-back */}
+                          <SequentialVideoPlayer 
+                            videoUrls={videoUrls}
+                            className="w-full h-full"
                           />
                           
                           <div className="absolute top-3 right-3 z-10">
@@ -908,15 +908,21 @@ export default function Dashboard() {
                               variant="outline" 
                               size="sm" 
                               className="flex-1 rounded-full" 
-                              onClick={() => {
-                                const link = document.createElement('a');
-                                link.href = videoUrl;
-                                link.download = `${task.project_name || 'combined'}.mp4`;
-                                link.click();
+                              onClick={async () => {
+                                toast({ title: 'Downloading...', description: `Preparing ${videoUrls.length} videos` });
+                                // Download all videos as individual files
+                                for (let i = 0; i < videoUrls.length; i++) {
+                                  const link = document.createElement('a');
+                                  link.href = videoUrls[i];
+                                  link.download = `${task.project_name || 'combined'}_segment_${i + 1}.mp4`;
+                                  link.click();
+                                  await new Promise(resolve => setTimeout(resolve, 500));
+                                }
+                                toast({ title: 'Download complete!', description: `${videoUrls.length} videos downloaded` });
                               }}
                             >
                               <Download className="mr-2 h-4 w-4" />
-                              Download
+                              Download All ({videoUrls.length})
                             </Button>
                           </div>
                         </CardContent>
