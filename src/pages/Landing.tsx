@@ -18,14 +18,24 @@ export default function Landing() {
             </div>
             <span className="text-lg font-semibold">MayoGen</span>
           </div>
-          <Button 
-            onClick={() => navigate(user ? '/dashboard' : '/auth')}
-            variant="ghost"
-            size="sm"
-            className="font-medium"
-          >
-            {user ? 'Go to Dashboard' : 'Sign in'}
-          </Button>
+          <div className="flex items-center gap-4">
+            <Button 
+              onClick={() => navigate('/pricing')}
+              variant="ghost"
+              size="sm"
+              className="font-medium"
+            >
+              Pricing
+            </Button>
+            <Button 
+              onClick={() => navigate(user ? '/dashboard' : '/auth')}
+              variant="ghost"
+              size="sm"
+              className="font-medium"
+            >
+              {user ? 'Go to Dashboard' : 'Sign in'}
+            </Button>
+          </div>
         </div>
       </nav>
 
