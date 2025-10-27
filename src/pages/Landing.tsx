@@ -14,7 +14,7 @@ export default function Landing() {
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary">
             <Video className="h-6 w-6 text-white" />
           </div>
-          <span className="text-2xl font-bold">Sora AI Studio</span>
+          <span className="text-2xl font-bold">MayoGen V 1.0</span>
         </div>
         <Button 
           onClick={() => navigate(user ? '/dashboard' : '/auth')}
@@ -28,7 +28,7 @@ export default function Landing() {
         <div className="mx-auto max-w-4xl text-center">
           <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm animate-fade-in">
             <Sparkles className="h-4 w-4 text-accent" />
-            <span>Powered by Sora 2 AI</span>
+            <span>Powered by Advanced AI</span>
           </div>
           
           <h1 className="mb-6 text-6xl font-bold leading-tight animate-fade-in">
@@ -69,7 +69,7 @@ export default function Landing() {
               </div>
               <h3 className="mb-2 text-xl font-semibold">AI-Powered</h3>
               <p className="text-muted-foreground">
-                State-of-the-art Sora 2 model generates high-quality videos from text
+                State-of-the-art AI model generates high-quality videos from text
               </p>
             </div>
 

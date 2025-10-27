@@ -437,7 +437,7 @@ export default function Dashboard() {
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary">
               <Video className="h-6 w-6 text-white" />
             </div>
-            <span className="text-xl font-bold">Sora AI Studio</span>
+            <span className="text-xl font-bold">MayoGen V 1.0</span>
           </div>
           <div className="flex items-center gap-4">
             {isAdmin && (
@@ -475,7 +475,7 @@ export default function Dashboard() {
       <main className="container mx-auto px-6 py-8">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="mb-2 text-3xl font-bold">Sora AI Studio</h1>
+            <h1 className="mb-2 text-3xl font-bold">MayoGen V 1.0</h1>
             <p className="text-muted-foreground">
               Create, manage, and download your AI-generated videos
             </p>

@@ -70,7 +70,7 @@ export default function Auth() {
       } else if (isSignUp) {
         toast({
           title: 'Account Created!',
-          description: 'Welcome to Sora AI Studio. Redirecting to dashboard...',
+          description: 'Welcome to MayoGen V 1.0. Redirecting to dashboard...',
         });
         setTimeout(() => navigate('/dashboard'), 1000);
       }
@@ -92,9 +92,9 @@ export default function Auth() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-primary">
             <Video className="h-8 w-8 text-white" />
           </div>
-          <CardTitle className="text-2xl">Sora AI Studio</CardTitle>
+          <CardTitle className="text-2xl">MayoGen V 1.0</CardTitle>
           <CardDescription>
-            Create stunning AI videos with the power of Sora 2
+            Create stunning AI videos with advanced technology
           </CardDescription>
         </CardHeader>
         <CardContent>
