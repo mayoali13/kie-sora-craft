@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2, FolderOpen } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2, FolderOpen, Play } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -62,7 +62,7 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   const [coins, setCoins] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [activeTab, setActiveTab] = useState<'generate' | 'projects' | 'history'>('generate');
+  const [activeTab, setActiveTab] = useState<'generate' | 'projects' | 'history' | 'combined'>('generate');
   
   // Video selection for combining
   const [selectedVideoIds, setSelectedVideoIds] = useState<string[]>([]);
@@ -357,6 +357,11 @@ export default function Dashboard() {
 
   const generatingTasks = tasks.filter(t => t.state === 'waiting' || t.state === 'generating');
   const completedTasks = tasks.filter(t => t.state === 'success' || t.state === 'fail' || t.state === 'segments_ready');
+  const combinedVideos = tasks.filter(t => 
+    (t.generation_type === 'combined' || (t.is_long_video && t.state === 'success')) && 
+    t.result_urls && 
+    t.result_urls.length > 0
+  );
 
   const getTaskProgress = (task: GenerationTask) => {
     if (task.is_long_video && task.total_segments) {
@@ -509,12 +514,16 @@ export default function Dashboard() {
 
       {/* Main Content - Veo 3 Style */}
       <main className="mx-auto max-w-5xl px-6 py-12">
-        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'generate' | 'projects' | 'history')} className="w-full">
-          <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-3 h-11 rounded-full bg-muted/50 mb-12">
+        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'generate' | 'projects' | 'history' | 'combined')} className="w-full">
+          <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-4 h-11 rounded-full bg-muted/50 mb-12">
             <TabsTrigger value="generate" className="rounded-full">Create</TabsTrigger>
             <TabsTrigger value="projects" className="rounded-full">
               <FolderOpen className="mr-2 h-4 w-4" />
               Projects
+            </TabsTrigger>
+            <TabsTrigger value="combined" className="rounded-full">
+              <Link2 className="mr-2 h-4 w-4" />
+              Combined
             </TabsTrigger>
             <TabsTrigger value="history" className="rounded-full">Library</TabsTrigger>
           </TabsList>
@@ -808,6 +817,96 @@ export default function Dashboard() {
                       </CardContent>
                     </Card>
                   ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="combined" className="space-y-6">
+            <div className="max-w-5xl mx-auto">
+              <h2 className="text-2xl font-bold mb-6 text-center">Combined Videos</h2>
+              
+              {combinedVideos.length === 0 ? (
+                <Card className="border-border/40 bg-card/30 backdrop-blur-sm">
+                  <CardContent className="py-16 text-center">
+                    <Link2 className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
+                    <p className="text-lg text-muted-foreground">No combined videos yet</p>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Select multiple videos in the Library and combine them
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {combinedVideos.map((task) => {
+                    const videoUrl = getVideoUrl(task);
+                    
+                    return (
+                      <Card 
+                        key={task.id} 
+                        className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-all"
+                      >
+                        <div className="aspect-video bg-muted/20 relative overflow-hidden">
+                          <video 
+                            src={videoUrl!} 
+                            className="w-full h-full object-cover"
+                            preload="metadata"
+                          />
+                          
+                          <div className="absolute top-3 right-3">
+                            <Badge className="rounded-full backdrop-blur-xl bg-green-500/90 hover:bg-green-500 border-0 text-white">
+                              <CheckCircle2 className="h-3 w-3 mr-1" />
+                              Combined
+                            </Badge>
+                          </div>
+                          
+                          {task.total_segments && (
+                            <Badge className="absolute bottom-3 left-3 rounded-full backdrop-blur-xl bg-background/90 border-0">
+                              <Link2 className="h-3 w-3 mr-1" />
+                              {task.total_segments} videos merged
+                            </Badge>
+                          )}
+
+                          {/* Hover Download Button */}
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Button size="lg" asChild className="rounded-full">
+                              <a href={videoUrl!} download>
+                                <Download className="mr-2 h-5 w-5" />
+                                Download
+                              </a>
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        <CardContent className="pt-4 space-y-3">
+                          <div>
+                            <p className="font-medium line-clamp-1">{task.project_name || 'Combined Video'}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                              {task.prompt || `${task.total_segments || 'Multiple'} segments combined`}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {new Date(task.complete_time || task.created_at).toLocaleDateString()}
+                            </p>
+                          </div>
+                          
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="flex-1 rounded-full" asChild>
+                              <a href={videoUrl!} target="_blank" rel="noopener noreferrer">
+                                <Play className="mr-2 h-4 w-4" />
+                                Play
+                              </a>
+                            </Button>
+                            <Button variant="outline" size="sm" className="flex-1 rounded-full" asChild>
+                              <a href={videoUrl!} download>
+                                <Download className="mr-2 h-4 w-4" />
+                                Download
+                              </a>
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </div>
