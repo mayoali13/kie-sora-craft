@@ -327,7 +327,7 @@ export default function Dashboard() {
       }
 
       if (isLongVideo) {
-        // Split prompt into segments
+        // Split prompt into segments using AI analysis
         const { data: segmentData, error: segmentError } = await supabase.functions.invoke('split-prompt-segments', {
           body: {
             prompt: prompt,
@@ -338,10 +338,12 @@ export default function Dashboard() {
         if (segmentError) throw segmentError;
 
         const segments = segmentData.segments as string[];
+        const analysis = segmentData.analysis as string;
         
         toast({
-          title: 'Generating Segments',
-          description: `Split your prompt into ${segments.length} scenes. Starting generation...`,
+          title: 'Script Analyzed',
+          description: `${analysis} Creating ${segments.length} scenes...`,
+          duration: 5000,
         });
 
         // Create tasks for each segment
