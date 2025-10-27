@@ -9,10 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface GenerationTask {
   id: string;
@@ -61,6 +62,10 @@ export default function Dashboard() {
   const [coins, setCoins] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<'generate' | 'history'>('generate');
+  
+  // Video selection for combining
+  const [selectedVideoIds, setSelectedVideoIds] = useState<string[]>([]);
+  const [combining, setCombining] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -338,6 +343,71 @@ export default function Dashboard() {
       return task.result_urls[0];
     }
     return null;
+  };
+
+  const handleVideoSelection = (taskId: string, checked: boolean) => {
+    setSelectedVideoIds(prev => 
+      checked ? [...prev, taskId] : prev.filter(id => id !== taskId)
+    );
+  };
+
+  const handleCombineVideos = async () => {
+    if (selectedVideoIds.length < 2) {
+      toast({
+        title: 'Select at least 2 videos',
+        description: 'You need to select at least 2 videos to combine them',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (coins < 1) {
+      toast({
+        title: 'Insufficient coins',
+        description: 'You need at least 1 coin to combine videos',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setCombining(true);
+    try {
+      const selectedTasks = tasks.filter(t => selectedVideoIds.includes(t.id));
+      const videoUrls = selectedTasks
+        .map(t => getVideoUrl(t))
+        .filter((url): url is string => url !== null);
+
+      if (videoUrls.length !== selectedVideoIds.length) {
+        throw new Error('Some selected videos are not available');
+      }
+
+      const { data, error } = await supabase.functions.invoke('combine-video-segments', {
+        body: {
+          videoUrls: videoUrls,
+          projectName: `Combined Video ${new Date().toLocaleDateString()}`,
+        },
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Videos combined successfully',
+        description: 'Your combined video is ready',
+      });
+
+      setSelectedVideoIds([]);
+      await loadTasks();
+      await loadCoins();
+    } catch (error: any) {
+      console.error('Error combining videos:', error);
+      toast({
+        title: 'Combination failed',
+        description: error.message || 'Failed to combine videos',
+        variant: 'destructive',
+      });
+    } finally {
+      setCombining(false);
+    }
   };
 
   return (
@@ -635,6 +705,46 @@ export default function Dashboard() {
 
           <TabsContent value="history" className="space-y-6">
             <div className="max-w-5xl mx-auto">
+              {/* Selection Toolbar */}
+              {selectedVideoIds.length > 0 && (
+                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-4">
+                  <Card className="border-2 border-primary/20 bg-background/95 backdrop-blur-xl shadow-2xl">
+                    <CardContent className="flex items-center gap-4 p-4">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-5 w-5 text-primary" />
+                        <span className="font-medium">{selectedVideoIds.length} video{selectedVideoIds.length > 1 ? 's' : ''} selected</span>
+                      </div>
+                      <div className="h-6 w-px bg-border" />
+                      <Button 
+                        onClick={handleCombineVideos}
+                        disabled={combining || selectedVideoIds.length < 2}
+                        className="rounded-full"
+                      >
+                        {combining ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Combining...
+                          </>
+                        ) : (
+                          <>
+                            <Link2 className="mr-2 h-4 w-4" />
+                            Combine Videos • 1 coin
+                          </>
+                        )}
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => setSelectedVideoIds([])}
+                        className="rounded-full"
+                      >
+                        Clear
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
               {completedTasks.length === 0 ? (
                 <Card className="border-border/40 bg-card/30 backdrop-blur-sm">
                   <CardContent className="py-16 text-center">
@@ -650,10 +760,28 @@ export default function Dashboard() {
                   {completedTasks.map((task) => {
                     const videoUrl = getVideoUrl(task);
                     const hasVideo = task.state === 'success' && videoUrl;
+                    const isSelected = selectedVideoIds.includes(task.id);
                     
                     return (
-                      <Card key={task.id} className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-shadow">
+                      <Card 
+                        key={task.id} 
+                        className={`border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-all ${
+                          isSelected ? 'ring-2 ring-primary shadow-lg' : ''
+                        }`}
+                      >
                         <div className="aspect-video bg-muted/20 relative overflow-hidden">
+                          {/* Selection Checkbox */}
+                          {hasVideo && (
+                            <div className="absolute top-3 left-3 z-10">
+                              <div className="bg-background/90 backdrop-blur-xl rounded-lg p-1.5 border border-border/40">
+                                <Checkbox
+                                  checked={isSelected}
+                                  onCheckedChange={(checked) => handleVideoSelection(task.id, checked as boolean)}
+                                  className="data-[state=checked]:bg-primary"
+                                />
+                              </div>
+                            </div>
+                          )}
                           {hasVideo ? (
                             <video 
                               src={videoUrl} 
@@ -677,12 +805,26 @@ export default function Dashboard() {
                           )}
                           
                           <div className="absolute top-3 right-3">
-                            <Badge 
-                              variant={task.state === 'success' ? 'default' : task.state === 'fail' ? 'destructive' : 'secondary'} 
-                              className="rounded-full backdrop-blur-xl bg-background/90 border-0"
-                            >
-                              {task.state === 'success' ? '✓ Ready' : task.state === 'fail' ? '✗ Failed' : task.state}
-                            </Badge>
+                            {task.state === 'success' ? (
+                              <Badge className="rounded-full backdrop-blur-xl bg-green-500/90 hover:bg-green-500 border-0 text-white">
+                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                Ready
+                              </Badge>
+                            ) : task.state === 'fail' ? (
+                              <Badge variant="destructive" className="rounded-full backdrop-blur-xl bg-destructive/90 border-0">
+                                <AlertCircle className="h-3 w-3 mr-1" />
+                                Failed
+                              </Badge>
+                            ) : task.state === 'segments_ready' ? (
+                              <Badge className="rounded-full backdrop-blur-xl bg-blue-500/90 hover:bg-blue-500 border-0 text-white">
+                                <Video className="h-3 w-3 mr-1" />
+                                Segments Ready
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="rounded-full backdrop-blur-xl bg-background/90 border-0">
+                                {task.state}
+                              </Badge>
+                            )}
                           </div>
                           
                           {task.is_long_video && task.total_segments && (

@@ -29,33 +29,54 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { taskId } = await req.json();
+    const { taskId, videoUrls, projectName: customProjectName } = await req.json();
     
-    console.log(`Combining video segments for task: ${taskId}`);
+    let segmentUrls: string[];
+    let userId = user.id;
+    let projectName: string;
+    let taskToUpdate: string | null = null;
     
-    // Fetch the task with all segments
-    const { data: task, error: taskError } = await supabase
-      .from('generation_tasks')
-      .select('*')
-      .eq('id', taskId)
-      .single();
-    
-    if (taskError || !task) {
-      throw new Error('Task not found');
+    // Handle two modes: combining task segments OR combining user-selected videos
+    if (taskId) {
+      console.log(`Combining video segments for task: ${taskId}`);
+      
+      // Fetch the task with all segments
+      const { data: task, error: taskError } = await supabase
+        .from('generation_tasks')
+        .select('*')
+        .eq('id', taskId)
+        .single();
+      
+      if (taskError || !task) {
+        throw new Error('Task not found');
+      }
+      
+      segmentUrls = task.segment_urls as string[];
+      userId = task.user_id;
+      projectName = task.project_name || 'Untitled Project';
+      taskToUpdate = taskId;
+      
+      if (!segmentUrls || segmentUrls.length === 0) {
+        throw new Error('No segments to combine');
+      }
+      
+      console.log(`Task has ${segmentUrls.length} segments ready to combine`);
+    } else if (videoUrls && Array.isArray(videoUrls)) {
+      console.log(`Combining ${videoUrls.length} user-selected videos`);
+      
+      if (videoUrls.length < 2) {
+        throw new Error('Need at least 2 videos to combine');
+      }
+      
+      segmentUrls = videoUrls;
+      projectName = customProjectName || `Combined Video ${new Date().toLocaleDateString()}`;
+    } else {
+      throw new Error('Either taskId or videoUrls array must be provided');
     }
-    
-    const segmentUrls = task.segment_urls as string[];
-    
-    if (!segmentUrls || segmentUrls.length === 0) {
-      throw new Error('No segments to combine');
-    }
-    
-    console.log(`Task has ${segmentUrls.length} segments ready to combine`);
     
     // Create organized folder structure: videos/{user_id}/{project_name}/
-    const projectName = task.project_name || 'Untitled Project';
     const sanitizedProjectName = projectName.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const basePath = `videos/${task.user_id}/${sanitizedProjectName}`;
+    const basePath = `videos/${userId}/${sanitizedProjectName}`;
     const segmentsPath = basePath;
     
     // Download all video segments and store them in organized folders
@@ -134,18 +155,44 @@ serve(async (req) => {
     const mergedUrl = urlData.publicUrl;
     console.log(`Merged video uploaded: ${mergedUrl}`);
     
-    // Update task with merged result
-    const { error: updateError } = await supabase
-      .from('generation_tasks')
-      .update({
-        state: 'success',
-        result_urls: [mergedUrl],
-        complete_time: new Date().toISOString()
-      })
-      .eq('id', taskId);
-    
-    if (updateError) {
-      throw updateError;
+    // Update task with merged result (only if this was a task combination)
+    if (taskToUpdate) {
+      const { error: updateError } = await supabase
+        .from('generation_tasks')
+        .update({
+          state: 'success',
+          result_urls: [mergedUrl],
+          complete_time: new Date().toISOString()
+        })
+        .eq('id', taskToUpdate);
+      
+      if (updateError) {
+        throw updateError;
+      }
+    } else {
+      // Create a new task record for the combined video
+      const { error: createError } = await supabase
+        .from('generation_tasks')
+        .insert({
+          user_id: userId,
+          prompt: `Combined from ${segmentUrls.length} videos`,
+          project_name: projectName,
+          generation_type: 'combined',
+          state: 'success',
+          result_urls: [mergedUrl],
+          aspect_ratio: 'landscape',
+          n_frames: '10',
+          remove_watermark: true,
+          is_long_video: true,
+          total_segments: segmentUrls.length,
+          completed_segments: segmentUrls.length,
+          task_id: `combined_${Date.now()}`,
+          complete_time: new Date().toISOString()
+        });
+      
+      if (createError) {
+        console.error('Error creating combined task record:', createError);
+      }
     }
     
     return new Response(
