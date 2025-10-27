@@ -321,7 +321,13 @@ export default function Dashboard() {
                         <span>{new Date(task.created_at).toLocaleDateString()}</span>
                       </div>
                       {task.state === 'success' && task.result_urls && task.result_urls.length > 0 && (
-                        <div className="mt-3">
+                        <div className="mt-3 space-y-3">
+                          <video
+                            src={task.result_urls[0]}
+                            controls
+                            className="w-full rounded-lg border border-border/50 shadow-sm hover:shadow-glow transition-all"
+                            preload="metadata"
+                          />
                           <Button
                             size="sm"
                             variant="outline"
