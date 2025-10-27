@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
@@ -29,17 +29,13 @@ interface GenerationTask {
   completed_segments: number | null;
   segment_urls: any;
   project_name: string | null;
-  result_video_url: string | null;
-  result_image_url: string | null;
   generation_type: string;
-  current_segment: number | null;
   user_id: string;
   complete_time: string | null;
   cost_time: number | null;
   fail_code: string | null;
   remove_watermark: boolean;
   source_image_url: string | null;
-  target_duration: number | null;
 }
 
 export default function Dashboard() {
@@ -337,6 +333,13 @@ export default function Dashboard() {
     return task.state === 'generating' ? 50 : 0;
   };
 
+  const getVideoUrl = (task: GenerationTask): string | null => {
+    if (task.result_urls && task.result_urls.length > 0) {
+      return task.result_urls[0];
+    }
+    return null;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       {/* Minimal Top Bar */}
@@ -607,7 +610,7 @@ export default function Dashboard() {
                               </p>
                               {task.is_long_video && task.total_segments && (
                                 <p className="text-xs text-primary font-medium">
-                                  Segment {(task.current_segment || 0) + 1} of {task.total_segments}
+                                  {task.completed_segments || 0} of {task.total_segments} segments ready
                                 </p>
                               )}
                             </div>
@@ -644,65 +647,101 @@ export default function Dashboard() {
                 </Card>
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {completedTasks.map((task) => (
-                    <Card key={task.id} className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-shadow">
-                      <div className="aspect-video bg-muted/20 relative overflow-hidden">
-                        {task.result_video_url ? (
-                          <video 
-                            src={task.result_video_url} 
-                            controls 
-                            className="w-full h-full object-cover"
-                            poster={task.result_image_url || undefined}
-                          />
-                        ) : task.result_image_url ? (
-                          <img 
-                            src={task.result_image_url} 
-                            alt={task.project_name || 'Generated'} 
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <Video className="h-12 w-12 text-muted-foreground/50" />
-                          </div>
-                        )}
-                        <div className="absolute top-3 right-3">
-                          <Badge variant="secondary" className="rounded-full backdrop-blur-xl bg-background/90 border-0">
-                            {task.state}
-                          </Badge>
-                        </div>
-                        {task.is_long_video && task.total_segments && (
-                          <div className="absolute bottom-3 left-3">
-                            <Badge variant="secondary" className="rounded-full backdrop-blur-xl bg-background/90 border-0">
-                              {task.total_segments} segments
+                  {completedTasks.map((task) => {
+                    const videoUrl = getVideoUrl(task);
+                    const hasVideo = task.state === 'success' && videoUrl;
+                    
+                    return (
+                      <Card key={task.id} className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-shadow">
+                        <div className="aspect-video bg-muted/20 relative overflow-hidden">
+                          {hasVideo ? (
+                            <video 
+                              src={videoUrl} 
+                              className="w-full h-full object-cover"
+                              preload="metadata"
+                            />
+                          ) : task.state === 'fail' ? (
+                            <div className="w-full h-full flex flex-col items-center justify-center bg-destructive/10">
+                              <AlertCircle className="h-12 w-12 text-destructive mb-2" />
+                              <p className="text-sm text-destructive px-4 text-center">Generation failed</p>
+                            </div>
+                          ) : task.state === 'segments_ready' ? (
+                            <div className="w-full h-full flex flex-col items-center justify-center bg-primary/10">
+                              <Video className="h-12 w-12 text-primary mb-2" />
+                              <p className="text-sm text-primary px-4 text-center">Segments ready to merge</p>
+                            </div>
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Video className="h-12 w-12 text-muted-foreground/50" />
+                            </div>
+                          )}
+                          
+                          <div className="absolute top-3 right-3">
+                            <Badge 
+                              variant={task.state === 'success' ? 'default' : task.state === 'fail' ? 'destructive' : 'secondary'} 
+                              className="rounded-full backdrop-blur-xl bg-background/90 border-0"
+                            >
+                              {task.state === 'success' ? '✓ Ready' : task.state === 'fail' ? '✗ Failed' : task.state}
                             </Badge>
                           </div>
-                        )}
-                      </div>
-                      <CardContent className="p-4 space-y-3">
-                        <div>
-                          <h3 className="font-medium line-clamp-1">{task.project_name || 'Untitled'}</h3>
-                          <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                            {task.prompt || 'No description'}
-                          </p>
+                          
+                          {task.is_long_video && task.total_segments && (
+                            <div className="absolute bottom-3 left-3">
+                              <Badge variant="secondary" className="rounded-full backdrop-blur-xl bg-background/90 border-0">
+                                <Crown className="h-3 w-3 mr-1" />
+                                {task.completed_segments || 0}/{task.total_segments} segments
+                              </Badge>
+                            </div>
+                          )}
+                          
+                          {hasVideo && (
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                              <Button 
+                                size="lg"
+                                className="rounded-full"
+                                onClick={() => window.open(videoUrl, '_blank')}
+                              >
+                                <Download className="mr-2 h-5 w-5" />
+                                Download
+                              </Button>
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
-                          <span>{new Date(task.created_at).toLocaleDateString()}</span>
-                          <span className="capitalize">{task.generation_type}</span>
-                        </div>
-                        {task.result_video_url && (
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="w-full rounded-full"
-                            onClick={() => window.open(task.result_video_url, '_blank')}
-                          >
-                            <Download className="mr-2 h-4 w-4" />
-                            Download Video
-                          </Button>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))}
+                        
+                        <CardContent className="p-4 space-y-3">
+                          <div>
+                            <h3 className="font-medium line-clamp-1">{task.project_name || 'Untitled'}</h3>
+                            <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                              {task.prompt || 'No description'}
+                            </p>
+                          </div>
+                          
+                          <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
+                            <span>{new Date(task.created_at).toLocaleDateString()}</span>
+                            <span className="capitalize">{task.generation_type}</span>
+                          </div>
+                          
+                          {hasVideo && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="w-full rounded-full"
+                              onClick={() => window.open(videoUrl, '_blank')}
+                            >
+                              <Download className="mr-2 h-4 w-4" />
+                              Download Video
+                            </Button>
+                          )}
+                          
+                          {task.state === 'fail' && task.fail_msg && (
+                            <p className="text-xs text-destructive line-clamp-2">
+                              {task.fail_msg}
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </div>
