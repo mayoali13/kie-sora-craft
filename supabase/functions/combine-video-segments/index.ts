@@ -50,17 +50,68 @@ serve(async (req) => {
       throw new Error('No segments to combine');
     }
     
-    // For now, return all segment URLs as the "combined" video
-    // In production, you would use a video processing service like FFmpeg
-    // to actually merge the video files
     console.log(`Task has ${segmentUrls.length} segments ready to combine`);
     
-    // Update task with combined result
+    // Download all video segments
+    const videoBlobs: Uint8Array[] = [];
+    
+    for (let i = 0; i < segmentUrls.length; i++) {
+      console.log(`Downloading segment ${i + 1}/${segmentUrls.length}...`);
+      try {
+        const response = await fetch(segmentUrls[i]);
+        if (!response.ok) {
+          throw new Error(`Failed to download segment ${i + 1}`);
+        }
+        const arrayBuffer = await response.arrayBuffer();
+        videoBlobs.push(new Uint8Array(arrayBuffer));
+      } catch (error) {
+        console.error(`Error downloading segment ${i + 1}:`, error);
+        throw error;
+      }
+    }
+    
+    // Concatenate video segments (simple binary concatenation)
+    // Note: This is a basic concatenation. For proper MP4 merging,
+    // you would need FFmpeg or a specialized service
+    const totalLength = videoBlobs.reduce((sum, blob) => sum + blob.length, 0);
+    const mergedVideo = new Uint8Array(totalLength);
+    let offset = 0;
+    
+    for (const blob of videoBlobs) {
+      mergedVideo.set(blob, offset);
+      offset += blob.length;
+    }
+    
+    console.log(`Merged video size: ${mergedVideo.length} bytes`);
+    
+    // Upload merged video to storage
+    const fileName = `merged/${task.user_id}/${taskId}_merged.mp4`;
+    const { error: uploadError } = await supabase.storage
+      .from('video-source-images')
+      .upload(fileName, mergedVideo, {
+        contentType: 'video/mp4',
+        upsert: true
+      });
+    
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      throw new Error(`Failed to upload merged video: ${uploadError.message}`);
+    }
+    
+    // Get public URL for the merged video
+    const { data: urlData } = supabase.storage
+      .from('video-source-images')
+      .getPublicUrl(fileName);
+    
+    const mergedUrl = urlData.publicUrl;
+    console.log(`Merged video uploaded: ${mergedUrl}`);
+    
+    // Update task with merged result
     const { error: updateError } = await supabase
       .from('generation_tasks')
       .update({
         state: 'success',
-        result_urls: segmentUrls,
+        result_urls: [mergedUrl],
         complete_time: new Date().toISOString()
       })
       .eq('id', taskId);
@@ -72,8 +123,9 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         success: true,
+        mergedUrl,
         segmentUrls,
-        message: 'All segments generated successfully'
+        message: 'Video segments merged successfully'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

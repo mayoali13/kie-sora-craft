@@ -90,6 +90,44 @@ serve(async (req) => {
         updateData.result_urls = resultJson.resultUrls || [];
         updateData.cost_time = taskData.costTime;
         updateData.complete_time = new Date(taskData.completeTime).toISOString();
+        
+        // Check if this is a long video segment
+        const { data: taskInfo } = await supabaseClient
+          .from('generation_tasks')
+          .select('is_long_video, total_segments, completed_segments, segment_urls, id')
+          .eq('task_id', taskId)
+          .single();
+        
+        if (taskInfo?.is_long_video && taskInfo.total_segments) {
+          const newCompletedSegments = (taskInfo.completed_segments || 0) + 1;
+          const segmentUrls = taskInfo.segment_urls || [];
+          segmentUrls.push(...(resultJson.resultUrls || []));
+          
+          updateData.completed_segments = newCompletedSegments;
+          updateData.segment_urls = segmentUrls;
+          
+          console.log(`Long video progress: ${newCompletedSegments}/${taskInfo.total_segments}`);
+          
+          // If all segments are complete, trigger merge
+          if (newCompletedSegments >= taskInfo.total_segments) {
+            console.log('All segments complete! Triggering merge...');
+            
+            // Call combine-video-segments function
+            try {
+              const combineResponse = await supabaseClient.functions.invoke('combine-video-segments', {
+                body: { taskId: taskInfo.id }
+              });
+              
+              if (combineResponse.error) {
+                console.error('Error combining segments:', combineResponse.error);
+              } else {
+                console.log('Segments combined successfully');
+              }
+            } catch (combineError) {
+              console.error('Failed to invoke combine function:', combineError);
+            }
+          }
+        }
       } catch (e) {
         console.error('Error parsing result JSON:', e);
       }
