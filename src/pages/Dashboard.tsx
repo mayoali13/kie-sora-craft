@@ -340,10 +340,11 @@ export default function Dashboard() {
         const segments = segmentData.segments as string[];
         const analysis = segmentData.analysis as string;
         
+        // Show analysis results immediately
         toast({
-          title: 'Script Analyzed',
-          description: `${analysis} Creating ${segments.length} scenes...`,
-          duration: 5000,
+          title: '✓ Suggested Result',
+          description: `This prompt has ${segments.length} ideal scenes. ${analysis}`,
+          duration: 6000,
         });
 
         // Create tasks for each segment
