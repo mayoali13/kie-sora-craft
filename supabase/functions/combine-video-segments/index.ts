@@ -6,6 +6,36 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+async function downloadVideo(url: string): Promise<Uint8Array> {
+  console.log(`Downloading video from: ${url}`);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Failed to download video: ${url}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+async function combineMP4Videos(videoUrls: string[]): Promise<Uint8Array> {
+  console.log(`Downloading ${videoUrls.length} video segments...`);
+  
+  // Download all videos in parallel
+  const videoBuffers = await Promise.all(videoUrls.map(url => downloadVideo(url)));
+  
+  console.log('Concatenating video segments...');
+  
+  // Calculate total size
+  const totalSize = videoBuffers.reduce((sum, buffer) => sum + buffer.length, 0);
+  const combined = new Uint8Array(totalSize);
+  
+  // Concatenate all buffers
+  let offset = 0;
+  for (const buffer of videoBuffers) {
+    combined.set(buffer, offset);
+    offset += buffer.length;
+  }
+  
+  console.log(`Combined video size: ${(totalSize / 1024 / 1024).toFixed(2)} MB`);
+  return combined;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -80,11 +110,34 @@ serve(async (req) => {
     const basePath = `${userId}/videos/${sanitizedProjectName}`;
     const segmentsPath = basePath;
     
-    // Don't try to merge MP4 files with binary concatenation - it doesn't work
-    // Instead, just store the video URLs as segments and play them sequentially
-    console.log(`Storing ${segmentUrls.length} video segments for sequential playback`);
+    // Combine the videos
+    console.log(`Combining ${segmentUrls.length} video segments...`);
+    const combinedVideo = await combineMP4Videos(segmentUrls);
     
-    // Create a task record with all segment URLs for sequential playback
+    // Upload combined video to storage
+    const fileName = `${basePath}/combined_${Date.now()}.mp4`;
+    console.log(`Uploading combined video to: ${fileName}`);
+    
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from('video-source-images')
+      .upload(fileName, combinedVideo, {
+        contentType: 'video/mp4',
+        upsert: false
+      });
+
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      throw uploadError;
+    }
+
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from('video-source-images')
+      .getPublicUrl(fileName);
+
+    console.log(`Combined video uploaded successfully: ${publicUrl}`);
+    
+    // Create a task record with the combined video URL
     const { data: newTask, error: createError } = await supabase
       .from('generation_tasks')
       .insert({
@@ -93,8 +146,8 @@ serve(async (req) => {
         project_name: projectName,
         generation_type: 'combined',
         state: 'success',
-        result_urls: segmentUrls,  // Store all video URLs
-        segment_urls: segmentUrls,  // Also store in segment_urls for reference
+        result_urls: [publicUrl],  // Single combined video URL
+        segment_urls: segmentUrls,  // Store original segments for reference
         aspect_ratio: 'landscape',
         n_frames: `${segmentUrls.length * 10}`,  // Total duration estimate
         remove_watermark: true,
@@ -112,15 +165,15 @@ serve(async (req) => {
       throw createError;
     }
     
-    console.log(`Combined task created with ${segmentUrls.length} videos for sequential playback`);
+    console.log(`Combined video task created successfully`);
     
     return new Response(
       JSON.stringify({ 
         success: true,
         taskId: newTask.id,
-        segmentUrls: segmentUrls,
+        videoUrl: publicUrl,
         totalSegments: segmentUrls.length,
-        message: `${segmentUrls.length} videos combined successfully`
+        message: `${segmentUrls.length} videos combined successfully into a single file`
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

@@ -15,8 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
-import { SequentialVideoPlayer } from '@/components/SequentialVideoPlayer';
-import JSZip from 'jszip';
+
 
 interface GenerationTask {
   id: string;
@@ -460,49 +459,6 @@ export default function Dashboard() {
     }
   };
 
-  const downloadCombinedVideos = async (videoUrls: string[], projectName: string) => {
-    toast({
-      title: 'Preparing download...',
-      description: 'Downloading all video segments',
-    });
-
-    try {
-      const zip = new JSZip();
-      const folder = zip.folder(projectName || 'combined_videos');
-
-      // Download each video and add to zip
-      for (let i = 0; i < videoUrls.length; i++) {
-        const response = await fetch(videoUrls[i]);
-        const blob = await response.blob();
-        folder?.file(`segment_${i + 1}.mp4`, blob);
-      }
-
-      // Generate zip file
-      const content = await zip.generateAsync({ type: 'blob' });
-      
-      // Trigger download
-      const url = URL.createObjectURL(content);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${projectName || 'combined_videos'}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      toast({
-        title: 'Download complete!',
-        description: `${videoUrls.length} videos downloaded as zip file`,
-      });
-    } catch (error) {
-      console.error('Download error:', error);
-      toast({
-        title: 'Download failed',
-        description: 'Failed to download videos',
-        variant: 'destructive',
-      });
-    }
-  };
 
   // If viewing a specific project, show ProjectView
   if (selectedProjectId) {
@@ -904,7 +860,9 @@ export default function Dashboard() {
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {combinedVideos.map((task) => {
-                    const videoUrls = getVideoUrls(task);
+                    const videoUrl = task.result_urls && task.result_urls[0] ? task.result_urls[0] : null;
+                    
+                    if (!videoUrl) return null;
                     
                     return (
                       <Card 
@@ -912,10 +870,11 @@ export default function Dashboard() {
                         className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-all"
                       >
                         <div className="aspect-video bg-muted/20 relative overflow-hidden">
-                          {/* Sequential Video Player */}
-                          <SequentialVideoPlayer 
-                            videoUrls={videoUrls}
-                            className="w-full h-full"
+                          {/* Combined Video Player */}
+                          <video
+                            src={videoUrl}
+                            controls
+                            className="w-full h-full object-cover"
                           />
                           
                           <div className="absolute top-3 right-3 z-10">
@@ -949,10 +908,15 @@ export default function Dashboard() {
                               variant="outline" 
                               size="sm" 
                               className="flex-1 rounded-full" 
-                              onClick={() => downloadCombinedVideos(videoUrls, task.project_name || 'combined_videos')}
+                              onClick={() => {
+                                const link = document.createElement('a');
+                                link.href = videoUrl;
+                                link.download = `${task.project_name || 'combined'}.mp4`;
+                                link.click();
+                              }}
                             >
                               <Download className="mr-2 h-4 w-4" />
-                              Download All ({videoUrls.length})
+                              Download
                             </Button>
                           </div>
                         </CardContent>
