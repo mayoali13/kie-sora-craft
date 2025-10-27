@@ -91,14 +91,27 @@ serve(async (req) => {
     };
 
     if (generation_type === 'image') {
-      input.image_url = source_image_url;
+      // Get signed URL for image (valid for 1 hour)
+      const { data: signedUrlData, error: signedUrlError } = await supabaseClient.storage
+        .from('video-source-images')
+        .createSignedUrl(source_image_url.split('/video-source-images/')[1], 3600);
+
+      if (signedUrlError) {
+        console.error('Error creating signed URL:', signedUrlError);
+        throw new Error('Failed to create signed URL for image');
+      }
+
+      input.image_url = signedUrlData.signedUrl;
       if (prompt) {
         input.prompt = prompt;
       }
+      console.log('Image-to-video input:', JSON.stringify(input, null, 2));
     } else {
       input.prompt = prompt;
+      console.log('Text-to-video input:', JSON.stringify(input, null, 2));
     }
 
+    console.log('Calling KIE.ai API with model:', model);
     const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
       method: 'POST',
       headers: {
@@ -118,9 +131,11 @@ serve(async (req) => {
     }
 
     const result = await response.json();
+    console.log('KIE.ai API response:', JSON.stringify(result, null, 2));
     
     if (result.code !== 200 || !result.data?.taskId) {
-      throw new Error('Invalid response from KIE.ai API');
+      console.error('Invalid KIE.ai response:', result);
+      throw new Error(`Invalid response from KIE.ai API: ${result.msg || 'Unknown error'}`);
     }
 
     const { data: taskData, error: insertError } = await supabaseClient
