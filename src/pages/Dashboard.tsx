@@ -35,7 +35,34 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadTasks();
+    
+    // Poll for pending tasks every 10 seconds
+    const pollInterval = setInterval(() => {
+      checkPendingTasks();
+    }, 10000);
+    
+    return () => clearInterval(pollInterval);
   }, []);
+
+  const checkPendingTasks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('generation_tasks')
+        .select('task_id, state')
+        .eq('state', 'waiting');
+
+      if (error) throw error;
+      
+      if (data && data.length > 0) {
+        // Check status for all waiting tasks
+        for (const task of data) {
+          await checkTaskStatus(task.task_id);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking pending tasks:', error);
+    }
+  };
 
   const loadTasks = async () => {
     try {
