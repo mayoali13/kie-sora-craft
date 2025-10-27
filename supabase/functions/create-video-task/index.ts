@@ -96,7 +96,8 @@ serve(async (req) => {
         .from('video-source-images')
         .getPublicUrl(source_image_url.split('/video-source-images/')[1]);
 
-      input.image_url = urlData.publicUrl;
+      // KIE.ai expects image_urls as an array, not image_url as a string
+      input.image_urls = [urlData.publicUrl];
       if (prompt) {
         input.prompt = prompt;
       }
