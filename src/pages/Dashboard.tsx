@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
 import { SequentialVideoPlayer } from '@/components/SequentialVideoPlayer';
+import JSZip from 'jszip';
 
 interface GenerationTask {
   id: string;
@@ -456,6 +457,50 @@ export default function Dashboard() {
       });
     } finally {
       setCombining(false);
+    }
+  };
+
+  const downloadCombinedVideos = async (videoUrls: string[], projectName: string) => {
+    toast({
+      title: 'Preparing download...',
+      description: 'Downloading all video segments',
+    });
+
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder(projectName || 'combined_videos');
+
+      // Download each video and add to zip
+      for (let i = 0; i < videoUrls.length; i++) {
+        const response = await fetch(videoUrls[i]);
+        const blob = await response.blob();
+        folder?.file(`segment_${i + 1}.mp4`, blob);
+      }
+
+      // Generate zip file
+      const content = await zip.generateAsync({ type: 'blob' });
+      
+      // Trigger download
+      const url = URL.createObjectURL(content);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${projectName || 'combined_videos'}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: 'Download complete!',
+        description: `${videoUrls.length} videos downloaded as zip file`,
+      });
+    } catch (error) {
+      console.error('Download error:', error);
+      toast({
+        title: 'Download failed',
+        description: 'Failed to download videos',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -904,16 +949,10 @@ export default function Dashboard() {
                               variant="outline" 
                               size="sm" 
                               className="flex-1 rounded-full" 
-                              onClick={() => {
-                                // Download all segments as a zip would be ideal, but for now download first one
-                                const link = document.createElement('a');
-                                link.href = videoUrls[0];
-                                link.download = `${task.project_name || 'combined'}_segment_1.mp4`;
-                                link.click();
-                              }}
+                              onClick={() => downloadCombinedVideos(videoUrls, task.project_name || 'combined_videos')}
                             >
                               <Download className="mr-2 h-4 w-4" />
-                              Download
+                              Download All ({videoUrls.length})
                             </Button>
                           </div>
                         </CardContent>
