@@ -54,6 +54,8 @@ export default function Dashboard() {
   const [projectName, setProjectName] = useState('');
   const [activeTab, setActiveTab] = useState<'generate' | 'history' | 'files'>('generate');
   const [mergingTasks, setMergingTasks] = useState<Set<string>>(new Set());
+  const [scriptAnalysis, setScriptAnalysis] = useState<{ scenes: number; analysis: string } | null>(null);
+  const [analyzingScript, setAnalyzingScript] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -67,6 +69,41 @@ export default function Dashboard() {
     
     return () => clearInterval(pollInterval);
   }, []);
+
+  // Auto-analyze script when user pastes or types substantial content
+  useEffect(() => {
+    if (prompt.length < 50 || analyzingScript || isGenerating) {
+      return;
+    }
+
+    const analyzeTimer = setTimeout(async () => {
+      setAnalyzingScript(true);
+      try {
+        const { data: segmentData, error: segmentError } = await supabase.functions.invoke(
+          'split-prompt-segments',
+          {
+            body: {
+              prompt: prompt,
+              targetDuration: videoDuration
+            }
+          }
+        );
+
+        if (!segmentError && segmentData) {
+          setScriptAnalysis({
+            scenes: segmentData.segments.length,
+            analysis: segmentData.analysis
+          });
+        }
+      } catch (error) {
+        console.error('Error analyzing script:', error);
+      } finally {
+        setAnalyzingScript(false);
+      }
+    }, 1000); // Wait 1 second after user stops typing
+
+    return () => clearTimeout(analyzeTimer);
+  }, [prompt, videoDuration]);
 
   const checkAdminStatus = async () => {
     try {
@@ -564,14 +601,35 @@ export default function Dashboard() {
                     id="prompt"
                     placeholder="A professor stands at the front of a lively classroom..."
                     value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
+                    onChange={(e) => {
+                      setPrompt(e.target.value);
+                      setScriptAnalysis(null); // Clear previous analysis
+                    }}
                     rows={6}
                     maxLength={5000}
                     disabled={isGenerating}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    {prompt.length}/5000 characters
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground">
+                      {prompt.length}/5000 characters
+                    </p>
+                    {analyzingScript && (
+                      <p className="text-xs text-primary flex items-center gap-1">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Analyzing script...
+                      </p>
+                    )}
+                  </div>
+                  {scriptAnalysis && !analyzingScript && (
+                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                      <p className="text-sm font-medium text-primary">
+                        ✓ Suggested Result: This prompt has {scriptAnalysis.scenes} ideal scene{scriptAnalysis.scenes > 1 ? 's' : ''}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {scriptAnalysis.analysis}
+                      </p>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
