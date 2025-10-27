@@ -70,9 +70,10 @@ export default function Dashboard() {
     return () => clearInterval(pollInterval);
   }, []);
 
-  // Auto-analyze script when user pastes or types substantial content
+  // Auto-analyze script immediately when user pastes or types substantial content
   useEffect(() => {
     if (prompt.length < 50 || analyzingScript || isGenerating) {
+      setScriptAnalysis(null);
       return;
     }
 
@@ -97,10 +98,11 @@ export default function Dashboard() {
         }
       } catch (error) {
         console.error('Error analyzing script:', error);
+        setScriptAnalysis(null);
       } finally {
         setAnalyzingScript(false);
       }
-    }, 1000); // Wait 1 second after user stops typing
+    }, 500); // Analyze quickly after user pastes/types
 
     return () => clearTimeout(analyzeTimer);
   }, [prompt, videoDuration]);
@@ -609,25 +611,35 @@ export default function Dashboard() {
                     maxLength={5000}
                     disabled={isGenerating}
                   />
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">
-                      {prompt.length}/5000 characters
-                    </p>
-                    {analyzingScript && (
-                      <p className="text-xs text-primary flex items-center gap-1">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        Analyzing script...
+                  <p className="text-xs text-muted-foreground">
+                    {prompt.length}/5000 characters
+                  </p>
+                  
+                  {/* Auto-detection analysis result */}
+                  {analyzingScript && prompt.length >= 50 && (
+                    <div className="p-3 rounded-lg bg-muted border border-border animate-pulse">
+                      <p className="text-sm flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        Reading script and auto-detecting parts/segments...
                       </p>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                  
                   {scriptAnalysis && !analyzingScript && (
-                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
-                      <p className="text-sm font-medium text-primary">
-                        ✓ Suggested Result: This prompt has {scriptAnalysis.scenes} ideal scene{scriptAnalysis.scenes > 1 ? 's' : ''}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {scriptAnalysis.analysis}
-                      </p>
+                    <div className="p-4 rounded-lg bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/30 shadow-sm">
+                      <div className="flex items-start gap-2">
+                        <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                          <span className="text-primary text-sm font-bold">✓</span>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-primary mb-1">
+                            Suggested Result: This prompt has {scriptAnalysis.scenes} ideal scene{scriptAnalysis.scenes > 1 ? 's' : ''}
+                          </p>
+                          <p className="text-xs text-foreground/80">
+                            {scriptAnalysis.analysis}
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
