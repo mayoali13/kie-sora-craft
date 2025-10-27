@@ -69,14 +69,14 @@ export default function Dashboard() {
       const { data, error } = await supabase
         .from('generation_tasks')
         .select('task_id, state')
-        .eq('state', 'waiting');
+        .in('state', ['waiting', 'generating']);
 
       if (error) throw error;
       
       console.log('Pending tasks found:', data?.length || 0);
       
       if (data && data.length > 0) {
-        // Check status for all waiting tasks
+        // Check status for all waiting/generating tasks
         for (const task of data) {
           console.log('Auto-checking task:', task.task_id);
           await checkTaskStatus(task.task_id);
@@ -344,7 +344,7 @@ export default function Dashboard() {
                     >
                       <div className="mb-2 flex items-start justify-between">
                         <p className="text-sm font-medium line-clamp-2">{task.prompt}</p>
-                        {task.state === 'waiting' && (
+                        {(task.state === 'waiting' || task.state === 'generating') && (
                           <Loader2 className="h-4 w-4 animate-spin text-primary flex-shrink-0" />
                         )}
                         {task.state === 'success' && (
@@ -380,7 +380,7 @@ export default function Dashboard() {
                           </Button>
                         </div>
                       )}
-                      {task.state === 'waiting' && (
+                      {(task.state === 'waiting' || task.state === 'generating') && (
                         <div className="mt-3">
                           <Button
                             size="sm"
