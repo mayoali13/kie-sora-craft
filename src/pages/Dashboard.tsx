@@ -44,7 +44,6 @@ export default function Dashboard() {
   const [videoDuration, setVideoDuration] = useState<number>(10);
   const [removeWatermark, setRemoveWatermark] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [userCoins, setUserCoins] = useState<number>(0);
@@ -54,8 +53,6 @@ export default function Dashboard() {
   const [projectName, setProjectName] = useState('');
   const [activeTab, setActiveTab] = useState<'generate' | 'history' | 'files'>('generate');
   const [mergingTasks, setMergingTasks] = useState<Set<string>>(new Set());
-  const [scriptAnalysis, setScriptAnalysis] = useState<{ scenes: number; analysis: string } | null>(null);
-  const [analyzingScript, setAnalyzingScript] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -69,43 +66,6 @@ export default function Dashboard() {
     
     return () => clearInterval(pollInterval);
   }, []);
-
-  // Auto-analyze script immediately when user pastes or types substantial content
-  useEffect(() => {
-    if (prompt.length < 50 || analyzingScript || isGenerating) {
-      setScriptAnalysis(null);
-      return;
-    }
-
-    const analyzeTimer = setTimeout(async () => {
-      setAnalyzingScript(true);
-      try {
-        const { data: segmentData, error: segmentError } = await supabase.functions.invoke(
-          'split-prompt-segments',
-          {
-            body: {
-              prompt: prompt,
-              targetDuration: videoDuration
-            }
-          }
-        );
-
-        if (!segmentError && segmentData) {
-          setScriptAnalysis({
-            scenes: segmentData.segments.length,
-            analysis: segmentData.analysis
-          });
-        }
-      } catch (error) {
-        console.error('Error analyzing script:', error);
-        setScriptAnalysis(null);
-      } finally {
-        setAnalyzingScript(false);
-      }
-    }, 500); // Analyze quickly after user pastes/types
-
-    return () => clearTimeout(analyzeTimer);
-  }, [prompt, videoDuration]);
 
   const checkAdminStatus = async () => {
     try {
@@ -313,10 +273,10 @@ export default function Dashboard() {
       return;
     }
 
-    if (prompt.length > 100000) {
+    if (prompt.length > 5000) {
       toast({
         title: 'Error',
-        description: 'Prompt must be less than 100,000 characters',
+        description: 'Prompt must be less than 5000 characters',
         variant: 'destructive',
       });
       return;
@@ -367,14 +327,7 @@ export default function Dashboard() {
       }
 
       if (isLongVideo) {
-        // Show analyzing toast
-        setIsAnalyzing(true);
-        toast({
-          title: 'Analyzing Script...',
-          description: 'AI is analyzing your prompt to suggest ideal scenes',
-        });
-
-        // Split prompt into segments using AI analysis
+        // Split prompt into segments
         const { data: segmentData, error: segmentError } = await supabase.functions.invoke('split-prompt-segments', {
           body: {
             prompt: prompt,
@@ -382,18 +335,13 @@ export default function Dashboard() {
           }
         });
 
-        setIsAnalyzing(false);
-
         if (segmentError) throw segmentError;
 
         const segments = segmentData.segments as string[];
-        const analysis = segmentData.analysis as string;
         
-        // Show analysis results immediately
         toast({
-          title: '✓ Suggested Result',
-          description: `This prompt has ${segments.length} ideal scenes. ${analysis}`,
-          duration: 6000,
+          title: 'Generating Segments',
+          description: `Split your prompt into ${segments.length} scenes. Starting generation...`,
         });
 
         // Create tasks for each segment
@@ -478,7 +426,6 @@ export default function Dashboard() {
       });
     } finally {
       setIsGenerating(false);
-      setIsAnalyzing(false);
     }
   };
 
@@ -603,45 +550,14 @@ export default function Dashboard() {
                     id="prompt"
                     placeholder="A professor stands at the front of a lively classroom..."
                     value={prompt}
-                    onChange={(e) => {
-                      setPrompt(e.target.value);
-                      setScriptAnalysis(null); // Clear previous analysis
-                    }}
+                    onChange={(e) => setPrompt(e.target.value)}
                     rows={6}
-                    maxLength={100000}
+                    maxLength={5000}
                     disabled={isGenerating}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {prompt.length}/100,000 characters
+                    {prompt.length}/5000 characters
                   </p>
-                  
-                  {/* Auto-detection analysis result */}
-                  {analyzingScript && prompt.length >= 50 && (
-                    <div className="p-3 rounded-lg bg-muted border border-border animate-pulse">
-                      <p className="text-sm flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                        Reading script and auto-detecting parts/segments...
-                      </p>
-                    </div>
-                  )}
-                  
-                  {scriptAnalysis && !analyzingScript && (
-                    <div className="p-4 rounded-lg bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/30 shadow-sm">
-                      <div className="flex items-start gap-2">
-                        <div className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
-                          <span className="text-primary text-sm font-bold">✓</span>
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-primary mb-1">
-                            Suggested Result: This prompt has {scriptAnalysis.scenes} ideal scene{scriptAnalysis.scenes > 1 ? 's' : ''}
-                          </p>
-                          <p className="text-xs text-foreground/80">
-                            {scriptAnalysis.analysis}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -766,12 +682,11 @@ export default function Dashboard() {
 
               <Button
                 onClick={handleGenerate}
-                disabled={isGenerating || isAnalyzing || (generationType === 'text' ? !prompt.trim() : !sourceImage) || (userPlan !== 'pro' && userCoins < 1)}
+                disabled={isGenerating || (generationType === 'text' ? !prompt.trim() : !sourceImage) || (userPlan !== 'pro' && userCoins < 1)}
                 className="w-full bg-gradient-primary hover:shadow-glow"
               >
-                {(isGenerating || isAnalyzing) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isAnalyzing ? 'Analyzing Script...' :
-                  isGenerating ? 'Generating...' : 
+                {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isGenerating ? 'Generating...' : 
                   userPlan === 'pro' && videoDuration > 10 ? 
                     `Generate Long Video (${Math.ceil(videoDuration / 10)} segments)` :
                   userCoins < 1 ? 'Insufficient Coins' : 

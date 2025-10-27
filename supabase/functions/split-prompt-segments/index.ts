@@ -13,107 +13,35 @@ serve(async (req) => {
   try {
     const { prompt, targetDuration } = await req.json();
     
-    console.log(`Analyzing script for ${targetDuration} seconds of video`);
+    console.log(`Splitting prompt into segments for ${targetDuration} seconds`);
     
     // Calculate number of segments (each segment = 10 seconds)
     const segmentsNeeded = Math.ceil(targetDuration / 10);
     
-    // Use AI to analyze the script and split it into ideal scenes
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY not configured');
+    // Split the prompt into logical segments
+    const sentences = prompt.match(/[^.!?]+[.!?]+/g) || [prompt];
+    const segments = [];
+    
+    if (sentences.length >= segmentsNeeded) {
+      // Distribute sentences evenly across segments
+      const sentencesPerSegment = Math.ceil(sentences.length / segmentsNeeded);
+      for (let i = 0; i < segmentsNeeded; i++) {
+        const start = i * sentencesPerSegment;
+        const end = Math.min((i + 1) * sentencesPerSegment, sentences.length);
+        segments.push(sentences.slice(start, end).join(' ').trim());
+      }
+    } else {
+      // If not enough sentences, expand each sentence into a segment
+      for (let i = 0; i < segmentsNeeded; i++) {
+        const sentenceIndex = i % sentences.length;
+        segments.push(sentences[sentenceIndex].trim() + ` (Scene ${i + 1})`);
+      }
     }
     
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          {
-            role: 'system',
-            content: `You are a professional video script analyzer. Your job is to analyze user scripts and break them down into ideal scenes for video generation. Each scene should be a distinct visual moment that flows naturally into the next.`
-          },
-          {
-            role: 'user',
-            content: `Analyze this script and split it into exactly ${segmentsNeeded} ideal scenes for a ${targetDuration} second video (${segmentsNeeded} segments of 10 seconds each). Each scene should be a clear, descriptive prompt that captures a specific visual moment or action.
-
-Script: "${prompt}"
-
-Create ${segmentsNeeded} scenes that tell this story visually.`
-          }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'split_into_scenes',
-              description: `Split the script into exactly ${segmentsNeeded} visual scenes`,
-              parameters: {
-                type: 'object',
-                properties: {
-                  scenes: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        description: {
-                          type: 'string',
-                          description: 'A clear, detailed visual description of what happens in this scene'
-                        },
-                        order: {
-                          type: 'number',
-                          description: 'The order of this scene (1-based)'
-                        }
-                      },
-                      required: ['description', 'order']
-                    },
-                    minItems: segmentsNeeded,
-                    maxItems: segmentsNeeded
-                  },
-                  analysis: {
-                    type: 'string',
-                    description: 'Brief explanation of how the script was split'
-                  }
-                },
-                required: ['scenes', 'analysis']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'split_into_scenes' } }
-      }),
-    });
-
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error('AI API error:', aiResponse.status, errorText);
-      throw new Error(`AI analysis failed: ${aiResponse.status}`);
-    }
-
-    const aiData = await aiResponse.json();
-    console.log('AI response:', JSON.stringify(aiData, null, 2));
-    
-    const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall) {
-      throw new Error('No tool call in AI response');
-    }
-    
-    const result = JSON.parse(toolCall.function.arguments);
-    const scenes = result.scenes.sort((a: any, b: any) => a.order - b.order);
-    const segments = scenes.map((scene: any) => scene.description);
-    
-    console.log(`AI Analysis: ${result.analysis}`);
-    console.log(`Created ${segments.length} ideal scenes based on script analysis`);
+    console.log(`Created ${segments.length} segments`);
     
     return new Response(
-      JSON.stringify({ 
-        segments,
-        analysis: result.analysis
-      }),
+      JSON.stringify({ segments }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
