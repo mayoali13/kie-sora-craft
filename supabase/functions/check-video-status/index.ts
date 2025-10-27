@@ -58,12 +58,14 @@ serve(async (req) => {
     }
 
     const result = await response.json();
+    console.log('KIE.ai API response:', JSON.stringify(result, null, 2));
 
     if (result.code !== 200 || !result.data) {
       throw new Error('Invalid response from KIE.ai API');
     }
 
     const taskData = result.data;
+    console.log('Task data:', JSON.stringify(taskData, null, 2));
     
     const updateData: any = {
       state: taskData.state,
@@ -71,7 +73,9 @@ serve(async (req) => {
 
     if (taskData.state === 'success' && taskData.resultJson) {
       try {
+        console.log('Parsing resultJson:', taskData.resultJson);
         const resultJson = JSON.parse(taskData.resultJson);
+        console.log('Parsed resultJson:', JSON.stringify(resultJson, null, 2));
         updateData.result_urls = resultJson.resultUrls || [];
         updateData.cost_time = taskData.costTime;
         updateData.complete_time = new Date(taskData.completeTime).toISOString();
@@ -85,16 +89,21 @@ serve(async (req) => {
       updateData.fail_msg = taskData.failMsg;
     }
 
-    const { error: updateError } = await supabaseClient
+    console.log('Update data to send:', JSON.stringify(updateData, null, 2));
+
+    const { data: updateResult, error: updateError } = await supabaseClient
       .from('generation_tasks')
       .update(updateData)
       .eq('task_id', taskId)
-      .eq('user_id', user.id);
+      .eq('user_id', user.id)
+      .select();
 
     if (updateError) {
       console.error('Database update error:', updateError);
+      throw new Error(`Database update failed: ${updateError.message}`);
     }
 
+    console.log('Database update result:', JSON.stringify(updateResult, null, 2));
     console.log('Task status updated:', taskData.state);
 
     return new Response(

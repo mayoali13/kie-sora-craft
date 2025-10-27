@@ -53,9 +53,12 @@ export default function Dashboard() {
 
       if (error) throw error;
       
+      console.log('Pending tasks found:', data?.length || 0);
+      
       if (data && data.length > 0) {
         // Check status for all waiting tasks
         for (const task of data) {
+          console.log('Auto-checking task:', task.task_id);
           await checkTaskStatus(task.task_id);
         }
       }
@@ -82,11 +85,16 @@ export default function Dashboard() {
 
   const checkTaskStatus = async (taskId: string) => {
     try {
+      console.log('Checking status for task:', taskId);
       const { data, error } = await supabase.functions.invoke('check-video-status', {
         body: { taskId },
       });
 
-      if (error) throw error;
+      console.log('Check status response:', data);
+      if (error) {
+        console.error('Check status error:', error);
+        throw error;
+      }
       
       await loadTasks();
       
@@ -101,9 +109,16 @@ export default function Dashboard() {
           description: data?.data?.failMsg || 'Unknown error occurred',
           variant: 'destructive',
         });
+      } else {
+        console.log('Task still in state:', data?.data?.state);
       }
     } catch (error: any) {
       console.error('Error checking status:', error);
+      toast({
+        title: 'Status Check Error',
+        description: error.message || 'Failed to check video status',
+        variant: 'destructive',
+      });
     }
   };
 
