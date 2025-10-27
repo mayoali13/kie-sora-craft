@@ -43,6 +43,34 @@ serve(async (req) => {
 
     console.log('Creating video generation task for user:', user.id);
 
+    // Check and deduct coins (1 coin per video generation)
+    const { data: profileData, error: profileError } = await supabaseClient
+      .from('profiles')
+      .select('coins')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError) {
+      console.error('Error fetching profile:', profileError);
+      throw new Error('Failed to fetch user profile');
+    }
+
+    const currentCoins = profileData?.coins || 0;
+    if (currentCoins < 1) {
+      throw new Error('Insufficient coins. You need at least 1 coin to generate a video.');
+    }
+
+    // Deduct 1 coin
+    const { data: deductResult, error: deductError } = await supabaseClient
+      .rpc('deduct_coins', { user_id_param: user.id, amount: 1 });
+
+    if (deductError || !deductResult) {
+      console.error('Error deducting coins:', deductError);
+      throw new Error('Failed to deduct coins');
+    }
+
+    console.log('Coins deducted successfully. Remaining coins:', currentCoins - 1);
+
     const kieApiKey = Deno.env.get('KIE_AI_API_KEY');
     if (!kieApiKey) {
       throw new Error('KIE_AI_API_KEY not configured');

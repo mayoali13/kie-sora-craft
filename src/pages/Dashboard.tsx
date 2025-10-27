@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, AlertCircle } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, AlertCircle, Coins } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 interface GenerationTask {
@@ -32,9 +32,12 @@ export default function Dashboard() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
+  const [userCoins, setUserCoins] = useState<number>(0);
+  const [loadingCoins, setLoadingCoins] = useState(true);
 
   useEffect(() => {
     loadTasks();
+    loadUserCoins();
     
     // Poll for pending tasks every 10 seconds
     const pollInterval = setInterval(() => {
@@ -43,6 +46,23 @@ export default function Dashboard() {
     
     return () => clearInterval(pollInterval);
   }, []);
+
+  const loadUserCoins = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('coins')
+        .eq('id', user?.id)
+        .single();
+
+      if (error) throw error;
+      setUserCoins(data?.coins || 0);
+    } catch (error) {
+      console.error('Error loading coins:', error);
+    } finally {
+      setLoadingCoins(false);
+    }
+  };
 
   const checkPendingTasks = async () => {
     try {
@@ -97,6 +117,7 @@ export default function Dashboard() {
       }
       
       await loadTasks();
+      await loadUserCoins();
       
       if (data?.data?.state === 'success') {
         toast({
@@ -141,6 +162,15 @@ export default function Dashboard() {
       return;
     }
 
+    if (userCoins < 1) {
+      toast({
+        title: 'Insufficient Coins',
+        description: 'You need at least 1 coin to generate a video.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsGenerating(true);
 
     try {
@@ -162,6 +192,7 @@ export default function Dashboard() {
 
       setPrompt('');
       await loadTasks();
+      await loadUserCoins();
 
       setTimeout(() => {
         if (data?.taskId) {
@@ -191,6 +222,11 @@ export default function Dashboard() {
             <span className="text-xl font-bold">Sora AI Studio</span>
           </div>
           <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 rounded-lg bg-card border border-border px-3 py-2">
+              <Coins className="h-5 w-5 text-primary" />
+              <span className="font-semibold">{loadingCoins ? '...' : userCoins}</span>
+              <span className="text-xs text-muted-foreground">coins</span>
+            </div>
             <span className="text-sm text-muted-foreground">{user?.email}</span>
             <Button variant="outline" onClick={signOut} size="sm">
               <LogOut className="mr-2 h-4 w-4" />
@@ -271,12 +307,17 @@ export default function Dashboard() {
 
               <Button
                 onClick={handleGenerate}
-                disabled={isGenerating || !prompt.trim()}
+                disabled={isGenerating || !prompt.trim() || userCoins < 1}
                 className="w-full bg-gradient-primary hover:shadow-glow"
               >
                 {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isGenerating ? 'Generating...' : 'Generate Video'}
+                {isGenerating ? 'Generating...' : userCoins < 1 ? 'Insufficient Coins' : 'Generate Video (1 coin)'}
               </Button>
+              {userCoins < 1 && (
+                <p className="text-xs text-destructive text-center">
+                  You need at least 1 coin to generate a video
+                </p>
+              )}
             </CardContent>
           </Card>
 

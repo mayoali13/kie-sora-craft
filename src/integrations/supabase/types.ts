@@ -75,16 +75,22 @@ export type Database = {
       }
       profiles: {
         Row: {
+          coins: number
+          coins_updated_at: string | null
           created_at: string
           email: string
           id: string
         }
         Insert: {
+          coins?: number
+          coins_updated_at?: string | null
           created_at?: string
           email: string
           id: string
         }
         Update: {
+          coins?: number
+          coins_updated_at?: string | null
           created_at?: string
           email?: string
           id?: string
@@ -96,7 +102,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_coins: {
+        Args: { amount: number; user_id_param: string }
+        Returns: boolean
+      }
+      deduct_coins: {
+        Args: { amount: number; user_id_param: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
