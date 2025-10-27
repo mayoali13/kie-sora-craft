@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
+import { SequentialVideoPlayer } from '@/components/SequentialVideoPlayer';
 
 interface GenerationTask {
   id: string;
@@ -383,6 +384,13 @@ export default function Dashboard() {
       return task.result_urls[0];
     }
     return null;
+  };
+  
+  const getVideoUrls = (task: GenerationTask): string[] => {
+    if (task.result_urls && task.result_urls.length > 0) {
+      return task.result_urls;
+    }
+    return [];
   };
 
   const handleVideoSelection = (taskId: string, checked: boolean) => {
@@ -851,7 +859,7 @@ export default function Dashboard() {
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {combinedVideos.map((task) => {
-                    const videoUrl = getVideoUrl(task);
+                    const videoUrls = getVideoUrls(task);
                     
                     return (
                       <Card 
@@ -859,35 +867,25 @@ export default function Dashboard() {
                         className="border-border/40 bg-card/50 backdrop-blur-sm overflow-hidden group hover:shadow-lg transition-all"
                       >
                         <div className="aspect-video bg-muted/20 relative overflow-hidden">
-                          <video 
-                            src={videoUrl!} 
-                            className="w-full h-full object-cover"
-                            preload="metadata"
+                          {/* Sequential Video Player */}
+                          <SequentialVideoPlayer 
+                            videoUrls={videoUrls}
+                            className="w-full h-full"
                           />
                           
-                          <div className="absolute top-3 right-3">
-                            <Badge className="rounded-full backdrop-blur-xl bg-green-500/90 hover:bg-green-500 border-0 text-white">
+                          <div className="absolute top-3 right-3 z-10">
+                            <Badge className="rounded-full backdrop-blur-xl bg-green-500/90 hover:bg-green-500 border-0 text-white shadow-lg">
                               <CheckCircle2 className="h-3 w-3 mr-1" />
                               Combined
                             </Badge>
                           </div>
                           
                           {task.total_segments && (
-                            <Badge className="absolute bottom-3 left-3 rounded-full backdrop-blur-xl bg-background/90 border-0">
+                            <Badge className="absolute bottom-3 left-3 z-10 rounded-full backdrop-blur-xl bg-background/90 border-0 shadow-lg">
                               <Link2 className="h-3 w-3 mr-1" />
-                              {task.total_segments} videos merged
+                              {task.total_segments} videos • ~{task.total_segments * 10}s
                             </Badge>
                           )}
-
-                          {/* Hover Download Button */}
-                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <Button size="lg" asChild className="rounded-full">
-                              <a href={videoUrl!} download>
-                                <Download className="mr-2 h-5 w-5" />
-                                Download
-                              </a>
-                            </Button>
-                          </div>
                         </div>
                         
                         <CardContent className="pt-4 space-y-3">
@@ -902,17 +900,20 @@ export default function Dashboard() {
                           </div>
                           
                           <div className="flex gap-2">
-                            <Button variant="outline" size="sm" className="flex-1 rounded-full" asChild>
-                              <a href={videoUrl!} target="_blank" rel="noopener noreferrer">
-                                <Play className="mr-2 h-4 w-4" />
-                                Play
-                              </a>
-                            </Button>
-                            <Button variant="outline" size="sm" className="flex-1 rounded-full" asChild>
-                              <a href={videoUrl!} download>
-                                <Download className="mr-2 h-4 w-4" />
-                                Download
-                              </a>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="flex-1 rounded-full" 
+                              onClick={() => {
+                                // Download all segments as a zip would be ideal, but for now download first one
+                                const link = document.createElement('a');
+                                link.href = videoUrls[0];
+                                link.download = `${task.project_name || 'combined'}_segment_1.mp4`;
+                                link.click();
+                              }}
+                            >
+                              <Download className="mr-2 h-4 w-4" />
+                              Download
                             </Button>
                           </div>
                         </CardContent>
