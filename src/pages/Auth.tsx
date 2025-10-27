@@ -4,22 +4,21 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Video, Loader2 } from 'lucide-react';
+import { Loader2, Video, ArrowLeft } from 'lucide-react';
 import { z } from 'zod';
 
 const authSchema = z.object({
-  email: z.string().trim().email({ message: 'Invalid email address' }),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [activeTab, setActiveTab] = useState('signin');
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
   const { signIn, signUp, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -30,7 +29,7 @@ export default function Auth() {
     }
   }, [user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent, isSignUp: boolean) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     try {
@@ -49,35 +48,25 @@ export default function Auth() {
     setIsLoading(true);
 
     try {
-      const { error } = isSignUp 
-        ? await signUp(email, password)
-        : await signIn(email, password);
-
-      if (error) {
-        let errorMessage = error.message;
-        
-        if (error.message.includes('already registered')) {
-          errorMessage = 'This email is already registered. Please sign in instead.';
-        } else if (error.message.includes('Invalid login credentials')) {
-          errorMessage = 'Invalid email or password. Please try again.';
-        }
-
+      if (activeTab === 'signin') {
+        await signIn(email, password);
         toast({
-          title: 'Authentication Error',
-          description: errorMessage,
-          variant: 'destructive',
+          title: 'Welcome back!',
+          description: 'Successfully signed in.',
         });
-      } else if (isSignUp) {
+      } else {
+        await signUp(email, password);
         toast({
-          title: 'Account Created!',
-          description: 'Welcome to MayoGen V 1.0. Redirecting to dashboard...',
+          title: 'Account created!',
+          description: 'Welcome to MayoGen.',
         });
-        setTimeout(() => navigate('/dashboard'), 1000);
       }
-    } catch (error) {
+      navigate('/dashboard');
+    } catch (error: any) {
+      console.error('Auth error:', error);
       toast({
-        title: 'Error',
-        description: 'An unexpected error occurred. Please try again.',
+        title: 'Authentication Error',
+        description: error.message || 'An error occurred during authentication.',
         variant: 'destructive',
       });
     } finally {
@@ -86,100 +75,141 @@ export default function Auth() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-hero px-4">
-      <Card className="w-full max-w-md border-border/50 shadow-card">
-        <CardHeader className="space-y-4 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-primary">
-            <Video className="h-8 w-8 text-white" />
+    <div className="min-h-screen bg-gradient-subtle flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/')}
+          className="mb-6"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back
+        </Button>
+
+        {/* Auth card */}
+        <div className="bg-card border border-border rounded-3xl p-8 shadow-lg">
+          {/* Logo */}
+          <div className="flex items-center justify-center gap-2 mb-8">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
+              <Video className="h-5 w-5 text-white" />
+            </div>
+            <span className="text-2xl font-semibold">MayoGen</span>
           </div>
-          <CardTitle className="text-2xl">MayoGen V 1.0</CardTitle>
-          <CardDescription>
-            Create stunning AI videos with advanced technology
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2">
+
+          {/* Tabs */}
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'signin' | 'signup')} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
             </TabsList>
-            
-            <TabsContent value="signin">
-              <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-4">
+
+            <form onSubmit={handleSubmit}>
+              <TabsContent value="signin" className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signin-email">Email</Label>
+                  <Label htmlFor="signin-email" className="text-sm font-medium">
+                    Email
+                  </Label>
                   <Input
                     id="signin-email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    required
                     disabled={isLoading}
+                    required
+                    className="h-11"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="signin-password">Password</Label>
+                  <Label htmlFor="signin-password" className="text-sm font-medium">
+                    Password
+                  </Label>
                   <Input
                     id="signin-password"
                     type="password"
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    required
                     disabled={isLoading}
+                    required
+                    className="h-11"
                   />
                 </div>
-                <Button 
-                  type="submit" 
-                  className="w-full bg-gradient-primary hover:shadow-glow"
+                <Button
+                  type="submit"
                   disabled={isLoading}
+                  className="w-full h-11 bg-primary hover:bg-primary/90 rounded-full font-medium"
                 >
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Sign In
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    'Sign In'
+                  )}
                 </Button>
-              </form>
-            </TabsContent>
+              </TabsContent>
 
-            <TabsContent value="signup">
-              <form onSubmit={(e) => handleSubmit(e, true)} className="space-y-4">
+              <TabsContent value="signup" className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
+                  <Label htmlFor="signup-email" className="text-sm font-medium">
+                    Email
+                  </Label>
                   <Input
                     id="signup-email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    required
                     disabled={isLoading}
+                    required
+                    className="h-11"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password</Label>
+                  <Label htmlFor="signup-password" className="text-sm font-medium">
+                    Password
+                  </Label>
                   <Input
                     id="signup-password"
                     type="password"
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    required
                     disabled={isLoading}
+                    required
+                    className="h-11"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Must be at least 6 characters
+                  </p>
                 </div>
-                <Button 
-                  type="submit" 
-                  className="w-full bg-gradient-primary hover:shadow-glow"
+                <Button
+                  type="submit"
                   disabled={isLoading}
+                  className="w-full h-11 bg-primary hover:bg-primary/90 rounded-full font-medium"
                 >
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Create Account
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating account...
+                    </>
+                  ) : (
+                    'Create Account'
+                  )}
                 </Button>
-              </form>
-            </TabsContent>
+              </TabsContent>
+            </form>
           </Tabs>
-        </CardContent>
-      </Card>
+
+          <p className="text-xs text-center text-muted-foreground mt-6">
+            By continuing, you agree to our Terms & Privacy Policy
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

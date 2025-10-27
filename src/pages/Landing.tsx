@@ -1,100 +1,111 @@
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { Sparkles, Video, Zap } from 'lucide-react';
+import { Sparkles, Video, ArrowRight } from 'lucide-react';
 
 export default function Landing() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <nav className="container mx-auto flex items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary">
-            <Video className="h-6 w-6 text-white" />
+    <div className="min-h-screen bg-gradient-subtle">
+      {/* Clean minimal nav */}
+      <nav className="border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+              <Video className="h-4 w-4 text-white" />
+            </div>
+            <span className="text-lg font-semibold">MayoGen</span>
           </div>
-          <span className="text-2xl font-bold">MayoGen V 1.0</span>
+          <Button 
+            onClick={() => navigate(user ? '/dashboard' : '/auth')}
+            variant="ghost"
+            size="sm"
+            className="font-medium"
+          >
+            {user ? 'Go to Dashboard' : 'Sign in'}
+          </Button>
         </div>
-        <Button 
-          onClick={() => navigate(user ? '/dashboard' : '/auth')}
-          className="bg-gradient-primary hover:shadow-glow transition-all"
-        >
-          {user ? 'Dashboard' : 'Get Started'}
-        </Button>
       </nav>
 
-      <main className="container mx-auto px-6 py-20">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm animate-fade-in">
-            <Sparkles className="h-4 w-4 text-accent" />
-            <span>Powered by Advanced AI</span>
+      {/* Hero section - Gemini style */}
+      <main className="container mx-auto px-6">
+        <div className="mx-auto max-w-4xl pt-32 pb-20 text-center">
+          {/* Badge */}
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-medium animate-fade-in">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <span className="text-foreground">AI Video Generation</span>
           </div>
           
-          <h1 className="mb-6 text-6xl font-bold leading-tight animate-fade-in">
-            Create Stunning Videos with{' '}
-            <span className="bg-gradient-primary bg-clip-text text-transparent">
-              AI Magic
+          {/* Main headline */}
+          <h1 className="mb-6 text-5xl sm:text-7xl font-light tracking-tight leading-tight animate-fade-in text-foreground">
+            Create videos with{' '}
+            <span className="font-semibold bg-gradient-primary bg-clip-text text-transparent">
+              AI
             </span>
           </h1>
           
-          <p className="mb-12 text-xl text-muted-foreground animate-fade-in">
-            Transform your ideas into professional videos in seconds. No editing skills required.
-            Just describe what you want to see, and watch it come to life.
+          {/* Subheadline */}
+          <p className="mb-10 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed animate-fade-in font-light">
+            Transform your ideas into professional videos. Just describe what you want, and let AI bring it to life.
           </p>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:justify-center animate-fade-in">
+          {/* CTA */}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center animate-fade-in">
             <Button 
               size="lg"
               onClick={() => navigate(user ? '/dashboard' : '/auth')}
-              className="bg-gradient-primary text-lg hover:shadow-glow transition-all animate-pulse-glow"
+              className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium text-base h-12 px-6 rounded-full"
             >
-              <Zap className="mr-2 h-5 w-5" />
-              Start Creating Now
-            </Button>
-            <Button 
-              size="lg"
-              variant="outline"
-              onClick={() => navigate('/auth')}
-              className="text-lg border-primary/30 hover:bg-primary/10"
-            >
-              View Examples
+              Try MayoGen
+              <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
 
-          <div className="mt-20 grid gap-8 sm:grid-cols-3">
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-card animate-fade-in hover:shadow-glow transition-all">
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-primary">
-                <Video className="h-6 w-6 text-white" />
+          {/* Features - minimal cards */}
+          <div className="mt-32 grid gap-6 sm:grid-cols-3 text-left">
+            <div className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all">
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                <Video className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mb-2 text-xl font-semibold">AI-Powered</h3>
-              <p className="text-muted-foreground">
-                State-of-the-art AI model generates high-quality videos from text
+              <h3 className="mb-2 text-base font-semibold">AI-Powered</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Advanced AI models generate high-quality videos from your descriptions
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-card animate-fade-in hover:shadow-glow transition-all">
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-primary">
-                <Zap className="h-6 w-6 text-white" />
+            <div className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all">
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                <Sparkles className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mb-2 text-xl font-semibold">Lightning Fast</h3>
-              <p className="text-muted-foreground">
-                Generate professional videos in minutes, not hours or days
+              <h3 className="mb-2 text-base font-semibold">Fast Generation</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Create professional videos in minutes with simple text prompts
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-6 shadow-card animate-fade-in hover:shadow-glow transition-all">
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-primary">
-                <Sparkles className="h-6 w-6 text-white" />
+            <div className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all">
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                <ArrowRight className="h-5 w-5 text-primary" />
               </div>
-              <h3 className="mb-2 text-xl font-semibold">No Skills Needed</h3>
-              <p className="text-muted-foreground">
-                Simply describe your vision and let AI handle the complex work
+              <h3 className="mb-2 text-base font-semibold">Easy to Use</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                No video editing skills required—just describe your vision
               </p>
             </div>
           </div>
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-border mt-20">
+        <div className="container mx-auto px-6 py-8">
+          <div className="text-center text-sm text-muted-foreground">
+            © 2025 MayoGen. Powered by AI.
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

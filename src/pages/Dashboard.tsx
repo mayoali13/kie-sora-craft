@@ -475,19 +475,20 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <nav className="border-b border-border/50 bg-card/50 backdrop-blur-sm">
-        <div className="container mx-auto flex items-center justify-between px-6 py-4">
+    <div className="min-h-screen bg-gradient-subtle">
+      {/* Minimal nav */}
+      <nav className="border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto flex items-center justify-between px-6 py-3">
           <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary">
-              <Video className="h-6 w-6 text-white" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+              <Video className="h-4 w-4 text-white" />
             </div>
-            <span className="text-xl font-bold">MayoGen V 1.0</span>
+            <span className="text-lg font-semibold">MayoGen</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {isAdmin && (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 onClick={() => navigate('/admin')}
               >
@@ -497,80 +498,71 @@ export default function Dashboard() {
             )}
             <div className="flex items-center gap-2">
               {userPlan === 'pro' && (
-                <Badge className="bg-gradient-primary text-white border-0">
+                <Badge className="bg-primary/10 text-primary border-0 font-medium">
                   <Crown className="h-3 w-3 mr-1" />
                   PRO
                 </Badge>
               )}
-              <div className="flex items-center gap-2 rounded-lg bg-card border border-border px-3 py-2">
-                <Coins className="h-5 w-5 text-primary" />
-                <span className="font-semibold">{loadingCoins ? '...' : userCoins}</span>
-                <span className="text-xs text-muted-foreground">coins</span>
+              <div className="flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5">
+                <Coins className="h-4 w-4 text-primary" />
+                <span className="font-semibold text-sm">{loadingCoins ? '...' : userCoins}</span>
               </div>
             </div>
-            <span className="text-sm text-muted-foreground">{user?.email}</span>
-            <Button variant="outline" onClick={signOut} size="sm">
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign Out
+            <Button variant="ghost" onClick={signOut} size="sm">
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </nav>
 
-      <main className="container mx-auto px-6 py-8">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="mb-2 text-3xl font-bold">MayoGen V 1.0</h1>
-            <p className="text-muted-foreground">
-              Create, manage, and download your AI-generated videos
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant={activeTab === 'generate' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('generate')}
-            >
-              Create Video
-            </Button>
-            <Button
-              variant={activeTab === 'history' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('history')}
-            >
-              <Clock className="mr-2 h-4 w-4" />
-              History
-            </Button>
-            <Button
-              variant={activeTab === 'files' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('files')}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              My Files
-            </Button>
-          </div>
+      <main className="container mx-auto px-6 py-6 max-w-5xl">
+        {/* Tab buttons */}
+        <div className="mb-6 flex gap-2 justify-center">
+          <Button
+            variant={activeTab === 'generate' ? 'default' : 'ghost'}
+            onClick={() => setActiveTab('generate')}
+            size="sm"
+            className="rounded-full"
+          >
+            Create
+          </Button>
+          <Button
+            variant={activeTab === 'history' ? 'default' : 'ghost'}
+            onClick={() => setActiveTab('history')}
+            size="sm"
+            className="rounded-full"
+          >
+            <Clock className="mr-2 h-4 w-4" />
+            History
+          </Button>
+          <Button
+            variant={activeTab === 'files' ? 'default' : 'ghost'}
+            onClick={() => setActiveTab('files')}
+            size="sm"
+            className="rounded-full"
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Files
+          </Button>
         </div>
 
         {activeTab === 'generate' && (
         <div className="space-y-6">
-          {/* Active Generations Section */}
+          {/* Active Generations */}
           {tasks.filter(t => t.state === 'waiting' || t.state === 'generating').length > 0 && (
-            <Card className="border-primary/50 shadow-glow">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                  Generating Now
-                </CardTitle>
-                <CardDescription>Your videos are being created</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <h3 className="font-semibold">Generating</h3>
+              </div>
+              <div className="space-y-3">
                 {tasks.filter(t => t.state === 'waiting' || t.state === 'generating').map((task) => (
-                  <div key={task.id} className="rounded-lg border border-border bg-card/50 p-4">
+                  <div key={task.id} className="rounded-xl bg-background border border-border p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex-1">
-                        <p className="text-sm font-medium line-clamp-2 mb-1">{task.prompt}</p>
+                        <p className="text-sm line-clamp-2 mb-2">{task.prompt}</p>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Badge variant="outline" className="text-xs">
-                            {task.project_name}
-                          </Badge>
+                          <span className="font-medium">{task.project_name}</span>
                           <span>•</span>
                           <span className="capitalize">{task.state}</span>
                         </div>
@@ -582,35 +574,36 @@ export default function Dashboard() {
                       <div className="mt-3 space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">
-                            Progress: {task.completed_segments || 0} / {task.total_segments} segments
+                            {task.completed_segments || 0} / {task.total_segments} segments
                           </span>
                           <span className="font-semibold text-primary">
                             {Math.round(((task.completed_segments || 0) / task.total_segments) * 100)}%
                           </span>
                         </div>
-                        <Progress value={((task.completed_segments || 0) / task.total_segments) * 100} className="h-2" />
+                        <Progress value={((task.completed_segments || 0) / task.total_segments) * 100} className="h-1.5" />
                       </div>
                     )}
                     
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="ghost"
                       className="w-full mt-3"
                       onClick={() => checkTaskStatus(task.task_id)}
                     >
-                      Refresh Status
+                      Refresh
                     </Button>
                   </div>
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
-          <div className="grid gap-8 lg:grid-cols-2">
-            <Card className="border-border/50 shadow-card">
+          {/* Main generation form */}
+          <div className="max-w-2xl mx-auto">
+            <Card className="border-border/50 shadow-sm rounded-2xl">
               <CardHeader>
-                <CardTitle>Generation Settings</CardTitle>
-                <CardDescription>Configure your video parameters</CardDescription>
+                <CardTitle className="text-xl font-semibold">Create Video</CardTitle>
+                <CardDescription>Describe what you want to create</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
               <div className="space-y-3">
