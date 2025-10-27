@@ -505,13 +505,69 @@ export default function Dashboard() {
         </div>
 
         {activeTab === 'generate' && (
-        <div className="grid gap-8 lg:grid-cols-2">
-          <Card className="border-border/50 shadow-card">
-            <CardHeader>
-              <CardTitle>Generation Settings</CardTitle>
-              <CardDescription>Configure your video parameters</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <div className="space-y-6">
+          {/* Active Generations Section */}
+          {tasks.filter(t => t.state === 'waiting' || t.state === 'generating').length > 0 && (
+            <Card className="border-primary/50 shadow-glow">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  Generating Now
+                </CardTitle>
+                <CardDescription>Your videos are being created</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {tasks.filter(t => t.state === 'waiting' || t.state === 'generating').map((task) => (
+                  <div key={task.id} className="rounded-lg border border-border bg-card/50 p-4">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium line-clamp-2 mb-1">{task.prompt}</p>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Badge variant="outline" className="text-xs">
+                            {task.project_name}
+                          </Badge>
+                          <span>•</span>
+                          <span className="capitalize">{task.state}</span>
+                        </div>
+                      </div>
+                      <Loader2 className="h-4 w-4 animate-spin text-primary flex-shrink-0 ml-2" />
+                    </div>
+                    
+                    {task.is_long_video && task.total_segments && (
+                      <div className="mt-3 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">
+                            Progress: {task.completed_segments || 0} / {task.total_segments} segments
+                          </span>
+                          <span className="font-semibold text-primary">
+                            {Math.round(((task.completed_segments || 0) / task.total_segments) * 100)}%
+                          </span>
+                        </div>
+                        <Progress value={((task.completed_segments || 0) / task.total_segments) * 100} className="h-2" />
+                      </div>
+                    )}
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full mt-3"
+                      onClick={() => checkTaskStatus(task.task_id)}
+                    >
+                      Refresh Status
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="grid gap-8 lg:grid-cols-2">
+            <Card className="border-border/50 shadow-card">
+              <CardHeader>
+                <CardTitle>Generation Settings</CardTitle>
+                <CardDescription>Configure your video parameters</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
               <div className="space-y-3">
                 <Label>Generation Mode</Label>
                 <RadioGroup value={generationType} onValueChange={(value) => setGenerationType(value as 'text' | 'image')} disabled={isGenerating}>
@@ -699,6 +755,7 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
+        </div>
         </div>
         )}
 
