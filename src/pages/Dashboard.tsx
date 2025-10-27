@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2 } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2, FolderOpen } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ProjectView } from '@/components/ProjectView';
 
 interface GenerationTask {
   id: string;
@@ -61,16 +62,21 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   const [coins, setCoins] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [activeTab, setActiveTab] = useState<'generate' | 'history'>('generate');
+  const [activeTab, setActiveTab] = useState<'generate' | 'projects' | 'history'>('generate');
   
   // Video selection for combining
   const [selectedVideoIds, setSelectedVideoIds] = useState<string[]>([]);
   const [combining, setCombining] = useState(false);
+  
+  // Projects
+  const [projects, setProjects] = useState<any[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
   useEffect(() => {
     loadTasks();
     loadCoins();
     checkAdmin();
+    fetchProjects();
     
     const interval = setInterval(() => {
       checkPendingTasks();
@@ -103,6 +109,23 @@ export default function Dashboard() {
       setCoins(data?.coins || 0);
     } catch (error) {
       console.error('Error loading coins:', error);
+    }
+  };
+
+  const fetchProjects = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .select(`
+          *,
+          scenes(count)
+        `)
+        .order('updated_at', { ascending: false });
+
+      if (error) throw error;
+      setProjects(data || []);
+    } catch (error) {
+      console.error('Error fetching projects:', error);
     }
   };
 
@@ -143,6 +166,10 @@ export default function Dashboard() {
       });
       await loadTasks();
       await loadCoins();
+      // Also refresh scenes if we're viewing a project
+      if (selectedProjectId) {
+        await fetchProjects();
+      }
     } catch (error) {
       console.error('Error checking status:', error);
     }
@@ -410,6 +437,46 @@ export default function Dashboard() {
     }
   };
 
+  // If viewing a specific project, show ProjectView
+  if (selectedProjectId) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+        <nav className="border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="flex h-14 items-center justify-between">
+              <h1 className="text-lg font-medium">Video Generator</h1>
+              <div className="flex items-center gap-3">
+                {isAdmin && (
+                  <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
+                    <Shield className="h-4 w-4" />
+                  </Button>
+                )}
+                <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5">
+                  <Coins className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-medium">{coins}</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleSignOut}
+                  className="rounded-full h-8 w-8 p-0"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </nav>
+        <main className="mx-auto max-w-7xl px-6 py-12">
+          <ProjectView 
+            projectId={selectedProjectId} 
+            onBack={() => setSelectedProjectId(null)} 
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       {/* Minimal Top Bar */}
@@ -442,9 +509,13 @@ export default function Dashboard() {
 
       {/* Main Content - Veo 3 Style */}
       <main className="mx-auto max-w-5xl px-6 py-12">
-        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'generate' | 'history')} className="w-full">
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 h-11 rounded-full bg-muted/50 mb-12">
+        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'generate' | 'projects' | 'history')} className="w-full">
+          <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-3 h-11 rounded-full bg-muted/50 mb-12">
             <TabsTrigger value="generate" className="rounded-full">Create</TabsTrigger>
+            <TabsTrigger value="projects" className="rounded-full">
+              <FolderOpen className="mr-2 h-4 w-4" />
+              Projects
+            </TabsTrigger>
             <TabsTrigger value="history" className="rounded-full">Library</TabsTrigger>
           </TabsList>
 
@@ -703,6 +774,45 @@ export default function Dashboard() {
             )}
           </TabsContent>
 
+          <TabsContent value="projects" className="space-y-6">
+            <div className="max-w-5xl mx-auto">
+              <h2 className="text-2xl font-bold mb-6 text-center">Your Projects</h2>
+              {projects.length === 0 ? (
+                <Card className="p-16 text-center border-dashed border-2">
+                  <FolderOpen className="h-20 w-20 mx-auto mb-4 text-muted-foreground/50" />
+                  <h3 className="text-xl font-medium mb-2">No projects yet</h3>
+                  <p className="text-muted-foreground mb-6">
+                    Projects let you create multi-scene videos with full control
+                  </p>
+                  <Button onClick={() => setActiveTab('generate')}>
+                    Create your first project
+                  </Button>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {projects.map((project) => (
+                    <Card
+                      key={project.id}
+                      className="cursor-pointer hover:border-primary hover:shadow-lg transition-all group"
+                      onClick={() => setSelectedProjectId(project.id)}
+                    >
+                      <CardContent className="pt-6">
+                        <div className="aspect-video bg-muted/30 rounded-lg mb-4 flex items-center justify-center group-hover:bg-muted/50 transition-colors">
+                          <FolderOpen className="h-12 w-12 text-muted-foreground" />
+                        </div>
+                        <h3 className="font-bold text-lg mb-2">{project.project_name}</h3>
+                        <div className="flex items-center justify-between text-sm text-muted-foreground">
+                          <span>{project.scenes?.[0]?.count || 0} scenes</span>
+                          <span>{new Date(project.updated_at).toLocaleDateString()}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
           <TabsContent value="history" className="space-y-6">
             <div className="max-w-5xl mx-auto">
               {/* Selection Toolbar */}
@@ -828,57 +938,46 @@ export default function Dashboard() {
                           </div>
                           
                           {task.is_long_video && task.total_segments && (
-                            <div className="absolute bottom-3 left-3">
-                              <Badge variant="secondary" className="rounded-full backdrop-blur-xl bg-background/90 border-0">
-                                <Crown className="h-3 w-3 mr-1" />
-                                {task.completed_segments || 0}/{task.total_segments} segments
-                              </Badge>
-                            </div>
+                            <Badge className="absolute bottom-3 left-3 rounded-full backdrop-blur-xl bg-background/90 border-0">
+                              <Crown className="h-3 w-3 mr-1" />
+                              {task.total_segments} segments
+                            </Badge>
                           )}
-                          
+
+                          {/* Hover Download Button */}
                           {hasVideo && (
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                              <Button 
-                                size="lg"
-                                className="rounded-full"
-                                onClick={() => window.open(videoUrl, '_blank')}
-                              >
-                                <Download className="mr-2 h-5 w-5" />
-                                Download
+                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <Button size="lg" asChild className="rounded-full">
+                                <a href={videoUrl} download>
+                                  <Download className="mr-2 h-5 w-5" />
+                                  Download
+                                </a>
                               </Button>
                             </div>
                           )}
                         </div>
                         
-                        <CardContent className="p-4 space-y-3">
+                        <CardContent className="pt-4 space-y-3">
                           <div>
-                            <h3 className="font-medium line-clamp-1">{task.project_name || 'Untitled'}</h3>
-                            <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                              {task.prompt || 'No description'}
+                            <p className="font-medium line-clamp-1">{task.project_name || 'Untitled'}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                              {task.prompt || 'Image to video'}
                             </p>
                           </div>
-                          
-                          <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
-                            <span>{new Date(task.created_at).toLocaleDateString()}</span>
-                            <span className="capitalize">{task.generation_type}</span>
-                          </div>
-                          
-                          {hasVideo && (
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="w-full rounded-full"
-                              onClick={() => window.open(videoUrl, '_blank')}
-                            >
-                              <Download className="mr-2 h-4 w-4" />
-                              Download Video
-                            </Button>
-                          )}
                           
                           {task.state === 'fail' && task.fail_msg && (
-                            <p className="text-xs text-destructive line-clamp-2">
-                              {task.fail_msg}
-                            </p>
+                            <div className="p-2 bg-destructive/10 rounded-lg border border-destructive/20">
+                              <p className="text-xs text-destructive">{task.fail_msg}</p>
+                            </div>
+                          )}
+                          
+                          {hasVideo && (
+                            <Button variant="outline" size="sm" className="w-full rounded-full" asChild>
+                              <a href={videoUrl} download>
+                                <Download className="mr-2 h-4 w-4" />
+                                Download Video
+                              </a>
+                            </Button>
                           )}
                         </CardContent>
                       </Card>

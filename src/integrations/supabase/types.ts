@@ -121,6 +121,84 @@ export type Database = {
         }
         Relationships: []
       }
+      projects: {
+        Row: {
+          aspect_ratio: string
+          created_at: string
+          id: string
+          project_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          aspect_ratio?: string
+          created_at?: string
+          id?: string
+          project_name?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          aspect_ratio?: string
+          created_at?: string
+          id?: string
+          project_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      scenes: {
+        Row: {
+          created_at: string
+          duration: string | null
+          generation_task_id: string | null
+          id: string
+          project_id: string
+          prompt: string
+          scene_number: number
+          state: string
+          video_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          duration?: string | null
+          generation_task_id?: string | null
+          id?: string
+          project_id: string
+          prompt: string
+          scene_number: number
+          state?: string
+          video_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration?: string | null
+          generation_task_id?: string | null
+          id?: string
+          project_id?: string
+          prompt?: string
+          scene_number?: number
+          state?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scenes_generation_task_id_fkey"
+            columns: ["generation_task_id"]
+            isOneToOne: false
+            referencedRelation: "generation_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scenes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string | null

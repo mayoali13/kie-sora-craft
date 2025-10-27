@@ -11,3 +11,9 @@ verify_jwt = true
 
 [functions.combine-video-segments]
 verify_jwt = true
+
+[functions.create-scene]
+verify_jwt = true
+
+[functions.merge-project-scenes]
+verify_jwt = true
