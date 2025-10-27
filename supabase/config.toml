@@ -1,5 +1,8 @@
 project_id = "amazogrdzwilzsnamzum"
 
+[functions.send-auth-email]
+verify_jwt = false
+
 [functions.create-video-task]
 verify_jwt = true
 
