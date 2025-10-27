@@ -17,9 +17,20 @@ serve(async (req) => {
       throw new Error('Missing authorization header');
     }
 
+    console.log('Environment check - SUPABASE_URL:', Deno.env.get('SUPABASE_URL') ? 'present' : 'missing');
+    console.log('Environment check - SUPABASE_ANON_KEY:', Deno.env.get('SUPABASE_ANON_KEY') ? 'present' : 'missing');
+    console.log('Environment check - SUPABASE_PUBLISHABLE_KEY:', Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ? 'present' : 'missing');
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+    
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error(`Missing Supabase credentials: URL=${!!supabaseUrl}, Key=${!!supabaseKey}`);
+    }
+
     const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '',
+      supabaseUrl,
+      supabaseKey,
       { global: { headers: { Authorization: authHeader } } }
     );
 
