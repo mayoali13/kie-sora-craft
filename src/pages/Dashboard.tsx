@@ -313,10 +313,10 @@ export default function Dashboard() {
       return;
     }
 
-    if (prompt.length > 5000) {
+    if (prompt.length > 100000) {
       toast({
         title: 'Error',
-        description: 'Prompt must be less than 5000 characters',
+        description: 'Prompt must be less than 100,000 characters',
         variant: 'destructive',
       });
       return;
@@ -608,11 +608,11 @@ export default function Dashboard() {
                       setScriptAnalysis(null); // Clear previous analysis
                     }}
                     rows={6}
-                    maxLength={5000}
+                    maxLength={100000}
                     disabled={isGenerating}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {prompt.length}/5000 characters
+                    {prompt.length}/100,000 characters
                   </p>
                   
                   {/* Auto-detection analysis result */}
