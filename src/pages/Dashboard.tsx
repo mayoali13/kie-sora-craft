@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, AlertCircle, Coins, Upload, X } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, AlertCircle, Coins, Upload, X, Crown, Shield, Clock } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Progress } from '@/components/ui/progress';
 
 interface GenerationTask {
   id: string;
@@ -21,27 +24,36 @@ interface GenerationTask {
   fail_msg: string | null;
   created_at: string;
   task_id: string;
+  is_long_video: boolean;
+  total_segments: number | null;
+  completed_segments: number | null;
+  segment_urls: any;
 }
 
 export default function Dashboard() {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [generationType, setGenerationType] = useState<'text' | 'image'>('text');
   const [prompt, setPrompt] = useState('');
   const [sourceImage, setSourceImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [aspectRatio, setAspectRatio] = useState('landscape');
   const [nFrames, setNFrames] = useState('10');
+  const [videoDuration, setVideoDuration] = useState<number>(10);
   const [removeWatermark, setRemoveWatermark] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [userCoins, setUserCoins] = useState<number>(0);
+  const [userPlan, setUserPlan] = useState<string>('free');
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loadingCoins, setLoadingCoins] = useState(true);
 
   useEffect(() => {
     loadTasks();
     loadUserCoins();
+    checkAdminStatus();
     
     // Poll for pending tasks every 10 seconds
     const pollInterval = setInterval(() => {
@@ -51,16 +63,32 @@ export default function Dashboard() {
     return () => clearInterval(pollInterval);
   }, []);
 
+  const checkAdminStatus = async () => {
+    try {
+      const { data } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user?.id)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      setIsAdmin(!!data);
+    } catch (error) {
+      console.error('Error checking admin status:', error);
+    }
+  };
+
   const loadUserCoins = async () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('coins')
+        .select('coins, plan')
         .eq('id', user?.id)
         .single();
 
       if (error) throw error;
       setUserCoins(data?.coins || 0);
+      setUserPlan(data?.plan || 'free');
     } catch (error) {
       console.error('Error loading coins:', error);
     } finally {
@@ -200,13 +228,25 @@ export default function Dashboard() {
       return;
     }
 
-    if (userCoins < 1) {
+    // Check if long video is requested
+    const isLongVideo = userPlan === 'pro' && videoDuration > 10;
+
+    if (isLongVideo) {
+      // Pro plan can create unlimited long videos
       toast({
-        title: 'Insufficient Coins',
-        description: 'You need at least 1 coin to generate a video.',
-        variant: 'destructive',
+        title: 'Creating Long Video',
+        description: `This will create a ${videoDuration}-second video in multiple segments.`,
       });
-      return;
+    } else {
+      // Free plan requires coins
+      if (userCoins < 1) {
+        toast({
+          title: 'Insufficient Coins',
+          description: 'You need at least 1 coin to generate a video.',
+          variant: 'destructive',
+        });
+        return;
+      }
     }
 
     setIsGenerating(true);
@@ -232,35 +272,93 @@ export default function Dashboard() {
         sourceImageUrl = urlData.publicUrl;
       }
 
-      const { data, error } = await supabase.functions.invoke('create-video-task', {
-        body: {
-          generation_type: generationType,
-          prompt: prompt || undefined,
-          source_image_url: sourceImageUrl,
-          aspect_ratio: aspectRatio,
-          n_frames: nFrames,
-          remove_watermark: removeWatermark,
-        },
-      });
+      if (isLongVideo) {
+        // Split prompt into segments
+        const { data: segmentData, error: segmentError } = await supabase.functions.invoke('split-prompt-segments', {
+          body: {
+            prompt: prompt,
+            targetDuration: videoDuration
+          }
+        });
 
-      if (error) throw error;
+        if (segmentError) throw segmentError;
 
-      toast({
-        title: 'Generation Started!',
-        description: 'Your video is being generated. This may take a few minutes.',
-      });
+        const segments = segmentData.segments as string[];
+        
+        toast({
+          title: 'Generating Segments',
+          description: `Split your prompt into ${segments.length} scenes. Starting generation...`,
+        });
+
+        // Create tasks for each segment
+        const segmentTasks = [];
+        for (let i = 0; i < segments.length; i++) {
+          const { data, error } = await supabase.functions.invoke('create-video-task', {
+            body: {
+              generation_type: generationType,
+              prompt: segments[i],
+              source_image_url: sourceImageUrl,
+              aspect_ratio: aspectRatio,
+              n_frames: nFrames,
+              remove_watermark: removeWatermark,
+              is_long_video: true,
+              segment_index: i,
+              total_segments: segments.length,
+            },
+          });
+
+          if (error) {
+            console.error(`Error creating segment ${i}:`, error);
+            continue;
+          }
+
+          segmentTasks.push(data);
+          
+          toast({
+            title: `Segment ${i + 1}/${segments.length} Started`,
+            description: segments[i].substring(0, 50) + '...',
+          });
+
+          // Small delay between requests
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        toast({
+          title: 'All Segments Queued',
+          description: 'Videos will appear as they complete',
+        });
+      } else {
+        // Normal single video generation
+        const { data, error } = await supabase.functions.invoke('create-video-task', {
+          body: {
+            generation_type: generationType,
+            prompt: prompt || undefined,
+            source_image_url: sourceImageUrl,
+            aspect_ratio: aspectRatio,
+            n_frames: nFrames,
+            remove_watermark: removeWatermark,
+          },
+        });
+
+        if (error) throw error;
+
+        toast({
+          title: 'Generation Started!',
+          description: 'Your video is being generated. This may take a few minutes.',
+        });
+
+        setTimeout(() => {
+          if (data?.taskId) {
+            checkTaskStatus(data.taskId);
+          }
+        }, 10000);
+      }
 
       setPrompt('');
       setSourceImage(null);
       setImagePreview(null);
       await loadTasks();
       await loadUserCoins();
-
-      setTimeout(() => {
-        if (data?.taskId) {
-          checkTaskStatus(data.taskId);
-        }
-      }, 10000);
     } catch (error: any) {
       console.error('Error generating video:', error);
       toast({
@@ -284,10 +382,28 @@ export default function Dashboard() {
             <span className="text-xl font-bold">Sora AI Studio</span>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 rounded-lg bg-card border border-border px-3 py-2">
-              <Coins className="h-5 w-5 text-primary" />
-              <span className="font-semibold">{loadingCoins ? '...' : userCoins}</span>
-              <span className="text-xs text-muted-foreground">coins</span>
+            {isAdmin && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/admin')}
+              >
+                <Shield className="mr-2 h-4 w-4" />
+                Admin
+              </Button>
+            )}
+            <div className="flex items-center gap-2">
+              {userPlan === 'pro' && (
+                <Badge className="bg-gradient-primary text-white border-0">
+                  <Crown className="h-3 w-3 mr-1" />
+                  PRO
+                </Badge>
+              )}
+              <div className="flex items-center gap-2 rounded-lg bg-card border border-border px-3 py-2">
+                <Coins className="h-5 w-5 text-primary" />
+                <span className="font-semibold">{loadingCoins ? '...' : userCoins}</span>
+                <span className="text-xs text-muted-foreground">coins</span>
+              </div>
             </div>
             <span className="text-sm text-muted-foreground">{user?.email}</span>
             <Button variant="outline" onClick={signOut} size="sm">
@@ -419,6 +535,41 @@ export default function Dashboard() {
                 </div>
               </div>
 
+              {userPlan === 'pro' && (
+                <div className="space-y-2 p-4 border border-primary/20 rounded-lg bg-primary/5">
+                  <div className="flex items-center gap-2">
+                    <Crown className="h-4 w-4 text-primary" />
+                    <Label htmlFor="video-duration" className="text-primary font-semibold">
+                      Long Video Duration (Pro Only)
+                    </Label>
+                  </div>
+                  <Select 
+                    value={videoDuration.toString()} 
+                    onValueChange={(value) => setVideoDuration(parseInt(value))} 
+                    disabled={isGenerating}
+                  >
+                    <SelectTrigger id="video-duration">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 seconds (1 segment)</SelectItem>
+                      <SelectItem value="20">20 seconds (2 segments)</SelectItem>
+                      <SelectItem value="30">30 seconds (3 segments)</SelectItem>
+                      <SelectItem value="60">1 minute (6 segments)</SelectItem>
+                      <SelectItem value="120">2 minutes (12 segments)</SelectItem>
+                      <SelectItem value="300">5 minutes (30 segments)</SelectItem>
+                      <SelectItem value="600">10 minutes (60 segments)</SelectItem>
+                      <SelectItem value="1800">30 minutes (180 segments)</SelectItem>
+                      <SelectItem value="3600">1 hour (360 segments)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    Your prompt will be split into {Math.ceil(videoDuration / 10)} scene(s)
+                  </p>
+                </div>
+              )}
+
               <div className="flex items-center justify-between">
                 <Label htmlFor="watermark">Remove Watermark</Label>
                 <Switch
@@ -431,13 +582,17 @@ export default function Dashboard() {
 
               <Button
                 onClick={handleGenerate}
-                disabled={isGenerating || (generationType === 'text' ? !prompt.trim() : !sourceImage) || userCoins < 1}
+                disabled={isGenerating || (generationType === 'text' ? !prompt.trim() : !sourceImage) || (userPlan !== 'pro' && userCoins < 1)}
                 className="w-full bg-gradient-primary hover:shadow-glow"
               >
                 {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isGenerating ? 'Generating...' : userCoins < 1 ? 'Insufficient Coins' : 'Generate Video (1 coin)'}
+                {isGenerating ? 'Generating...' : 
+                  userPlan === 'pro' && videoDuration > 10 ? 
+                    `Generate Long Video (${Math.ceil(videoDuration / 10)} segments)` :
+                  userCoins < 1 ? 'Insufficient Coins' : 
+                  'Generate Video (1 coin)'}
               </Button>
-              {userCoins < 1 && (
+              {userPlan !== 'pro' && userCoins < 1 && (
                 <p className="text-xs text-destructive text-center">
                   You need at least 1 coin to generate a video
                 </p>
@@ -484,7 +639,30 @@ export default function Dashboard() {
                         <span>{task.n_frames}s</span>
                         <span>•</span>
                         <span>{new Date(task.created_at).toLocaleDateString()}</span>
+                        {task.is_long_video && task.total_segments && (
+                          <>
+                            <span>•</span>
+                            <Badge variant="outline" className="text-xs">
+                              <Crown className="h-3 w-3 mr-1" />
+                              Long Video
+                            </Badge>
+                          </>
+                        )}
                       </div>
+                      
+                      {task.is_long_video && task.total_segments && (
+                        <div className="mt-3 space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">
+                              Segments: {task.completed_segments || 0} / {task.total_segments}
+                            </span>
+                            <span className="font-semibold">
+                              {Math.round(((task.completed_segments || 0) / task.total_segments) * 100)}%
+                            </span>
+                          </div>
+                          <Progress value={((task.completed_segments || 0) / task.total_segments) * 100} />
+                        </div>
+                      )}
                       {task.state === 'success' && task.result_urls && task.result_urls.length > 0 && (
                         <div className="mt-3 space-y-3">
                           <video

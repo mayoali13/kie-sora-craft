@@ -18,55 +18,67 @@ export type Database = {
         Row: {
           aspect_ratio: string
           complete_time: string | null
+          completed_segments: number | null
           cost_time: number | null
           created_at: string
           fail_code: string | null
           fail_msg: string | null
           generation_type: string | null
           id: string
+          is_long_video: boolean | null
           n_frames: string
           prompt: string
           remove_watermark: boolean
           result_urls: string[] | null
+          segment_urls: Json | null
           source_image_url: string | null
           state: string
           task_id: string
+          total_segments: number | null
           user_id: string
         }
         Insert: {
           aspect_ratio?: string
           complete_time?: string | null
+          completed_segments?: number | null
           cost_time?: number | null
           created_at?: string
           fail_code?: string | null
           fail_msg?: string | null
           generation_type?: string | null
           id?: string
+          is_long_video?: boolean | null
           n_frames?: string
           prompt: string
           remove_watermark?: boolean
           result_urls?: string[] | null
+          segment_urls?: Json | null
           source_image_url?: string | null
           state?: string
           task_id: string
+          total_segments?: number | null
           user_id: string
         }
         Update: {
           aspect_ratio?: string
           complete_time?: string | null
+          completed_segments?: number | null
           cost_time?: number | null
           created_at?: string
           fail_code?: string | null
           fail_msg?: string | null
           generation_type?: string | null
           id?: string
+          is_long_video?: boolean | null
           n_frames?: string
           prompt?: string
           remove_watermark?: boolean
           result_urls?: string[] | null
+          segment_urls?: Json | null
           source_image_url?: string | null
           state?: string
           task_id?: string
+          total_segments?: number | null
           user_id?: string
         }
         Relationships: [
@@ -86,6 +98,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          plan: string
         }
         Insert: {
           coins?: number
@@ -93,6 +106,7 @@ export type Database = {
           created_at?: string
           email: string
           id: string
+          plan?: string
         }
         Update: {
           coins?: number
@@ -100,6 +114,28 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          plan?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
         }
         Relationships: []
       }
@@ -116,9 +152,16 @@ export type Database = {
         Args: { amount: number; user_id_param: string }
         Returns: boolean
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -245,6 +288,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

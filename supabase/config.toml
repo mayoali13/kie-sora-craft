@@ -5,3 +5,9 @@ verify_jwt = true
 
 [functions.check-video-status]
 verify_jwt = true
+
+[functions.split-prompt-segments]
+verify_jwt = true
+
+[functions.combine-video-segments]
+verify_jwt = true
