@@ -91,17 +91,12 @@ serve(async (req) => {
     };
 
     if (generation_type === 'image') {
-      // Get signed URL for image (valid for 1 hour)
-      const { data: signedUrlData, error: signedUrlError } = await supabaseClient.storage
+      // Get public URL for image
+      const { data: urlData } = supabaseClient.storage
         .from('video-source-images')
-        .createSignedUrl(source_image_url.split('/video-source-images/')[1], 3600);
+        .getPublicUrl(source_image_url.split('/video-source-images/')[1]);
 
-      if (signedUrlError) {
-        console.error('Error creating signed URL:', signedUrlError);
-        throw new Error('Failed to create signed URL for image');
-      }
-
-      input.image_url = signedUrlData.signedUrl;
+      input.image_url = urlData.publicUrl;
       if (prompt) {
         input.prompt = prompt;
       }
