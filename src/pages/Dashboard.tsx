@@ -52,6 +52,7 @@ export default function Dashboard() {
   const [loadingCoins, setLoadingCoins] = useState(true);
   const [projectName, setProjectName] = useState('');
   const [activeTab, setActiveTab] = useState<'generate' | 'history' | 'files'>('generate');
+  const [mergingTasks, setMergingTasks] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadTasks();
@@ -159,6 +160,11 @@ export default function Dashboard() {
           title: 'Video Ready!',
           description: 'Your video has been generated successfully.',
         });
+      } else if (data?.data?.state === 'segments_ready') {
+        toast({
+          title: 'Segments Ready!',
+          description: 'All video segments are ready. Click "Merge All Videos" to combine them.',
+        });
       } else if (data?.data?.state === 'fail') {
         toast({
           title: 'Generation Failed',
@@ -174,6 +180,42 @@ export default function Dashboard() {
         title: 'Status Check Error',
         description: error.message || 'Failed to check video status',
         variant: 'destructive',
+      });
+    }
+  };
+
+  const handleMergeVideos = async (taskId: string) => {
+    setMergingTasks(prev => new Set(prev).add(taskId));
+    try {
+      toast({
+        title: 'Merging Videos',
+        description: 'Combining all segments into final video...',
+      });
+
+      const { data, error } = await supabase.functions.invoke('combine-video-segments', {
+        body: { taskId },
+      });
+
+      if (error) throw error;
+
+      await loadTasks();
+      
+      toast({
+        title: 'Success!',
+        description: 'Videos merged successfully.',
+      });
+    } catch (error: any) {
+      console.error('Error merging videos:', error);
+      toast({
+        title: 'Merge Failed',
+        description: error.message || 'Failed to merge video segments',
+        variant: 'destructive',
+      });
+    } finally {
+      setMergingTasks(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(taskId);
+        return newSet;
       });
     }
   };
@@ -726,6 +768,29 @@ export default function Dashboard() {
                           <Progress value={((task.completed_segments || 0) / task.total_segments) * 100} />
                         </div>
                       )}
+                      {task.state === 'segments_ready' && (
+                        <div className="mt-3">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="w-full bg-gradient-primary hover:shadow-glow"
+                            onClick={() => handleMergeVideos(task.id)}
+                            disabled={mergingTasks.has(task.id)}
+                          >
+                            {mergingTasks.has(task.id) ? (
+                              <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Merging Videos...
+                              </>
+                            ) : (
+                              <>
+                                <Video className="mr-2 h-4 w-4" />
+                                Merge All Videos
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      )}
                       {task.state === 'success' && task.result_urls && task.result_urls.length > 0 && (
                         <div className="mt-3 space-y-3">
                           <video
@@ -785,10 +850,11 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {Array.from(new Set(tasks.filter(t => t.state === 'success').map(t => t.project_name))).map((projectName) => {
-                    const projectTasks = tasks.filter(t => t.project_name === projectName && t.state === 'success');
+                  {Array.from(new Set(tasks.filter(t => t.state === 'success' || t.state === 'segments_ready').map(t => t.project_name))).map((projectName) => {
+                    const projectTasks = tasks.filter(t => t.project_name === projectName && (t.state === 'success' || t.state === 'segments_ready'));
                     const hasSegments = projectTasks.some(t => t.is_long_video && t.segment_urls);
                     const finalVideo = projectTasks.find(t => t.result_urls && t.result_urls.length > 0);
+                    const segmentsReadyTask = projectTasks.find(t => t.state === 'segments_ready');
                     
                     return (
                       <div key={projectName} className="rounded-lg border border-border bg-card p-6">
@@ -830,6 +896,30 @@ export default function Dashboard() {
                                 Download Final Video
                               </Button>
                             </div>
+                          </div>
+                        )}
+                        
+                        {segmentsReadyTask && (
+                          <div className="mb-4">
+                            <Button
+                              size="default"
+                              variant="default"
+                              className="w-full bg-gradient-primary hover:shadow-glow"
+                              onClick={() => handleMergeVideos(segmentsReadyTask.id)}
+                              disabled={mergingTasks.has(segmentsReadyTask.id)}
+                            >
+                              {mergingTasks.has(segmentsReadyTask.id) ? (
+                                <>
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  Merging Videos...
+                                </>
+                              ) : (
+                                <>
+                                  <Video className="mr-2 h-4 w-4" />
+                                  Merge All Videos
+                                </>
+                              )}
+                            </Button>
                           </div>
                         )}
                         

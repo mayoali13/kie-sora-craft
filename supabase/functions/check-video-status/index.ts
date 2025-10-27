@@ -108,24 +108,10 @@ serve(async (req) => {
           
           console.log(`Long video progress: ${newCompletedSegments}/${taskInfo.total_segments}`);
           
-          // If all segments are complete, trigger merge
+          // Update state to 'segments_ready' when all segments are complete
           if (newCompletedSegments >= taskInfo.total_segments) {
-            console.log('All segments complete! Triggering merge...');
-            
-            // Call combine-video-segments function
-            try {
-              const combineResponse = await supabaseClient.functions.invoke('combine-video-segments', {
-                body: { taskId: taskInfo.id }
-              });
-              
-              if (combineResponse.error) {
-                console.error('Error combining segments:', combineResponse.error);
-              } else {
-                console.log('Segments combined successfully');
-              }
-            } catch (combineError) {
-              console.error('Failed to invoke combine function:', combineError);
-            }
+            console.log('All segments complete! Ready for manual merge.');
+            updateData.state = 'segments_ready';
           }
         }
       } catch (e) {
