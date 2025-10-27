@@ -15,10 +15,12 @@ async function uploadToCloudinary(videoUrl: string, publicId: string): Promise<s
   console.log(`Uploading video to Cloudinary: ${publicId}`);
   
   const uploadUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`;
-  const timestamp = Math.floor(Date.now() / 1000);
+  const timestamp = Math.floor(Date.now() / 1000).toString();
   
-  // Create signature for upload
+  // Create signature for upload - params must be sorted alphabetically
   const signatureString = `public_id=${publicId}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
+  console.log('Signature string:', signatureString);
+  
   const encoder = new TextEncoder();
   const data = encoder.encode(signatureString);
   const hashBuffer = await crypto.subtle.digest('SHA-1', data);
@@ -28,9 +30,11 @@ async function uploadToCloudinary(videoUrl: string, publicId: string): Promise<s
   const formData = new FormData();
   formData.append('file', videoUrl);
   formData.append('public_id', publicId);
-  formData.append('timestamp', timestamp.toString());
+  formData.append('timestamp', timestamp);
   formData.append('api_key', CLOUDINARY_API_KEY!);
   formData.append('signature', signature);
+  
+  console.log('Uploading to Cloudinary with signature:', signature);
   
   const response = await fetch(uploadUrl, {
     method: 'POST',
@@ -39,6 +43,7 @@ async function uploadToCloudinary(videoUrl: string, publicId: string): Promise<s
   
   if (!response.ok) {
     const error = await response.text();
+    console.error('Cloudinary upload error:', error);
     throw new Error(`Cloudinary upload failed: ${error}`);
   }
   
@@ -55,12 +60,14 @@ async function concatenateVideos(publicIds: string[], outputPublicId: string): P
   const videoLayers = publicIds.slice(1).map(id => `video:${id}.mp4`).join(',');
   
   const uploadUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`;
-  const timestamp = Math.floor(Date.now() / 1000);
+  const timestamp = Math.floor(Date.now() / 1000).toString();
   
   // Transformation to concatenate videos
   const transformation = `fl_splice,fl_layer_apply/${videoLayers}`;
   
   const signatureString = `public_id=${outputPublicId}&timestamp=${timestamp}&transformation=${transformation}${CLOUDINARY_API_SECRET}`;
+  console.log('Concatenation signature string:', signatureString);
+  
   const encoder = new TextEncoder();
   const data = encoder.encode(signatureString);
   const hashBuffer = await crypto.subtle.digest('SHA-1', data);
@@ -71,9 +78,11 @@ async function concatenateVideos(publicIds: string[], outputPublicId: string): P
   formData.append('file', `video:${publicIds[0]}.mp4`);
   formData.append('public_id', outputPublicId);
   formData.append('transformation', transformation);
-  formData.append('timestamp', timestamp.toString());
+  formData.append('timestamp', timestamp);
   formData.append('api_key', CLOUDINARY_API_KEY!);
   formData.append('signature', signature);
+  
+  console.log('Concatenating videos with signature:', signature);
   
   const response = await fetch(uploadUrl, {
     method: 'POST',
@@ -82,6 +91,7 @@ async function concatenateVideos(publicIds: string[], outputPublicId: string): P
   
   if (!response.ok) {
     const error = await response.text();
+    console.error('Cloudinary concatenation error:', error);
     throw new Error(`Cloudinary concatenation failed: ${error}`);
   }
   
