@@ -7,8 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, AlertCircle, Coins } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, AlertCircle, Coins, Upload, X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 interface GenerationTask {
   id: string;
@@ -25,7 +26,10 @@ interface GenerationTask {
 export default function Dashboard() {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const [generationType, setGenerationType] = useState<'text' | 'image'>('text');
   const [prompt, setPrompt] = useState('');
+  const [sourceImage, setSourceImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [aspectRatio, setAspectRatio] = useState('landscape');
   const [nFrames, setNFrames] = useState('10');
   const [removeWatermark, setRemoveWatermark] = useState(true);
@@ -143,11 +147,45 @@ export default function Dashboard() {
     }
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: 'Error',
+          description: 'Image must be less than 5MB',
+          variant: 'destructive',
+        });
+        return;
+      }
+      setSourceImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setSourceImage(null);
+    setImagePreview(null);
+  };
+
   const handleGenerate = async () => {
-    if (!prompt.trim()) {
+    if (generationType === 'text' && !prompt.trim()) {
       toast({
         title: 'Error',
         description: 'Please enter a prompt',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (generationType === 'image' && !sourceImage) {
+      toast({
+        title: 'Error',
+        description: 'Please upload an image',
         variant: 'destructive',
       });
       return;
@@ -174,9 +212,31 @@ export default function Dashboard() {
     setIsGenerating(true);
 
     try {
+      let sourceImageUrl = null;
+
+      // Upload image if image-to-video mode
+      if (generationType === 'image' && sourceImage) {
+        const fileExt = sourceImage.name.split('.').pop();
+        const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('video-source-images')
+          .upload(fileName, sourceImage);
+
+        if (uploadError) throw uploadError;
+
+        const { data: urlData } = supabase.storage
+          .from('video-source-images')
+          .getPublicUrl(fileName);
+
+        sourceImageUrl = urlData.publicUrl;
+      }
+
       const { data, error } = await supabase.functions.invoke('create-video-task', {
         body: {
-          prompt,
+          generation_type: generationType,
+          prompt: prompt || undefined,
+          source_image_url: sourceImageUrl,
           aspect_ratio: aspectRatio,
           n_frames: nFrames,
           remove_watermark: removeWatermark,
@@ -191,6 +251,8 @@ export default function Dashboard() {
       });
 
       setPrompt('');
+      setSourceImage(null);
+      setImagePreview(null);
       await loadTasks();
       await loadUserCoins();
 
@@ -251,21 +313,83 @@ export default function Dashboard() {
               <CardDescription>Configure your video parameters</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="prompt">Prompt</Label>
-                <Textarea
-                  id="prompt"
-                  placeholder="A professor stands at the front of a lively classroom..."
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  rows={6}
-                  maxLength={5000}
-                  disabled={isGenerating}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {prompt.length}/5000 characters
-                </p>
+              <div className="space-y-3">
+                <Label>Generation Mode</Label>
+                <RadioGroup value={generationType} onValueChange={(value) => setGenerationType(value as 'text' | 'image')} disabled={isGenerating}>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="text" id="text" />
+                    <Label htmlFor="text" className="font-normal cursor-pointer">Text to Video</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="image" id="image" />
+                    <Label htmlFor="image" className="font-normal cursor-pointer">Image to Video</Label>
+                  </div>
+                </RadioGroup>
               </div>
+
+              {generationType === 'text' ? (
+                <div className="space-y-2">
+                  <Label htmlFor="prompt">Prompt</Label>
+                  <Textarea
+                    id="prompt"
+                    placeholder="A professor stands at the front of a lively classroom..."
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    rows={6}
+                    maxLength={5000}
+                    disabled={isGenerating}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {prompt.length}/5000 characters
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label htmlFor="image-upload">Upload Image</Label>
+                  {!imagePreview ? (
+                    <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary transition-colors">
+                      <input
+                        id="image-upload"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/jpg"
+                        onChange={handleImageChange}
+                        disabled={isGenerating}
+                        className="hidden"
+                      />
+                      <label htmlFor="image-upload" className="cursor-pointer">
+                        <Upload className="h-12 w-12 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">Click to upload image</p>
+                        <p className="text-xs text-muted-foreground mt-1">Max 5MB (JPG, PNG, WEBP)</p>
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <img src={imagePreview} alt="Preview" className="w-full rounded-lg border border-border" />
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="absolute top-2 right-2"
+                        onClick={removeImage}
+                        disabled={isGenerating}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                  <div className="space-y-2 mt-4">
+                    <Label htmlFor="image-prompt">Prompt (Optional)</Label>
+                    <Textarea
+                      id="image-prompt"
+                      placeholder="Describe how you want the video to animate..."
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                      rows={3}
+                      maxLength={5000}
+                      disabled={isGenerating}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -307,7 +431,7 @@ export default function Dashboard() {
 
               <Button
                 onClick={handleGenerate}
-                disabled={isGenerating || !prompt.trim() || userCoins < 1}
+                disabled={isGenerating || (generationType === 'text' ? !prompt.trim() : !sourceImage) || userCoins < 1}
                 className="w-full bg-gradient-primary hover:shadow-glow"
               >
                 {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

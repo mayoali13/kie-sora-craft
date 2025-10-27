@@ -22,11 +22,13 @@ export type Database = {
           created_at: string
           fail_code: string | null
           fail_msg: string | null
+          generation_type: string | null
           id: string
           n_frames: string
           prompt: string
           remove_watermark: boolean
           result_urls: string[] | null
+          source_image_url: string | null
           state: string
           task_id: string
           user_id: string
@@ -38,11 +40,13 @@ export type Database = {
           created_at?: string
           fail_code?: string | null
           fail_msg?: string | null
+          generation_type?: string | null
           id?: string
           n_frames?: string
           prompt: string
           remove_watermark?: boolean
           result_urls?: string[] | null
+          source_image_url?: string | null
           state?: string
           task_id: string
           user_id: string
@@ -54,11 +58,13 @@ export type Database = {
           created_at?: string
           fail_code?: string | null
           fail_msg?: string | null
+          generation_type?: string | null
           id?: string
           n_frames?: string
           prompt?: string
           remove_watermark?: boolean
           result_urls?: string[] | null
+          source_image_url?: string | null
           state?: string
           task_id?: string
           user_id?: string

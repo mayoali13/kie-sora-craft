@@ -35,10 +35,14 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { prompt, aspect_ratio, n_frames, remove_watermark } = await req.json();
+    const { generation_type, prompt, source_image_url, aspect_ratio, n_frames, remove_watermark } = await req.json();
 
-    if (!prompt || prompt.length > 5000) {
+    if (generation_type === 'text' && (!prompt || prompt.length > 5000)) {
       throw new Error('Invalid prompt');
+    }
+
+    if (generation_type === 'image' && !source_image_url) {
+      throw new Error('Image URL is required for image-to-video generation');
     }
 
     console.log('Creating video generation task for user:', user.id);
@@ -76,6 +80,25 @@ serve(async (req) => {
       throw new Error('KIE_AI_API_KEY not configured');
     }
 
+    // Choose the appropriate model based on generation type
+    const model = generation_type === 'image' ? 'sora-2-image-to-video' : 'sora-2-text-to-video';
+    
+    // Build input based on generation type
+    const input: any = {
+      aspect_ratio: aspect_ratio || 'landscape',
+      n_frames: n_frames || '10',
+      remove_watermark: remove_watermark !== false,
+    };
+
+    if (generation_type === 'image') {
+      input.image_url = source_image_url;
+      if (prompt) {
+        input.prompt = prompt;
+      }
+    } else {
+      input.prompt = prompt;
+    }
+
     const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
       method: 'POST',
       headers: {
@@ -83,13 +106,8 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'sora-2-text-to-video',
-        input: {
-          prompt,
-          aspect_ratio: aspect_ratio || 'landscape',
-          n_frames: n_frames || '10',
-          remove_watermark: remove_watermark !== false,
-        },
+        model,
+        input,
       }),
     });
 
@@ -110,7 +128,9 @@ serve(async (req) => {
       .insert({
         user_id: user.id,
         task_id: result.data.taskId,
-        prompt,
+        generation_type: generation_type || 'text',
+        prompt: prompt || null,
+        source_image_url: source_image_url || null,
         aspect_ratio: aspect_ratio || 'landscape',
         n_frames: n_frames || '10',
         remove_watermark: remove_watermark !== false,
