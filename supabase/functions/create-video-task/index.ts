@@ -108,37 +108,72 @@ serve(async (req) => {
     }
 
     console.log('Calling KIE.ai API with model:', model);
-    const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${kieApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        input,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('KIE.ai API error:', response.status, errorText);
-      throw new Error(`Failed to create task: ${response.status}`);
-    }
-
-    const result = await response.json();
-    console.log('KIE.ai API response:', JSON.stringify(result, null, 2));
     
-    if (result.code !== 200 || !result.data?.taskId) {
-      console.error('Invalid KIE.ai response:', result);
-      throw new Error(`Invalid response from KIE.ai API: ${result.msg || 'Unknown error'}`);
+    let kieResponse;
+    try {
+      const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${kieApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          input,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('KIE.ai API HTTP error:', response.status, errorText);
+        
+        // Refund coin since API call failed
+        await supabaseClient.rpc('add_coins', { user_id_param: user.id, amount: 1 });
+        console.log('Coin refunded due to API error');
+        
+        throw new Error(`KIE.ai API error: ${errorText || 'HTTP ' + response.status}`);
+      }
+
+      const result = await response.json();
+      console.log('KIE.ai API response:', JSON.stringify(result, null, 2));
+      
+      if (result.code !== 200) {
+        console.error('Invalid KIE.ai response:', result);
+        
+        // Refund coin since API returned error
+        await supabaseClient.rpc('add_coins', { user_id_param: user.id, amount: 1 });
+        console.log('Coin refunded due to API error response');
+        
+        // Provide user-friendly error message
+        let errorMsg = result.msg || 'Unknown error';
+        if (result.code === 402) {
+          errorMsg = 'KIE.ai account has insufficient credits. Please top up your KIE.ai account.';
+        }
+        throw new Error(errorMsg);
+      }
+      
+      if (!result.data?.taskId) {
+        await supabaseClient.rpc('add_coins', { user_id_param: user.id, amount: 1 });
+        console.log('Coin refunded - no taskId in response');
+        throw new Error('Invalid response from KIE.ai API: No task ID returned');
+      }
+      
+      kieResponse = result;
+    } catch (error) {
+      // If we haven't refunded yet, do it now
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      if (!errorMessage.includes('refunded')) {
+        await supabaseClient.rpc('add_coins', { user_id_param: user.id, amount: 1 });
+        console.log('Coin refunded due to exception');
+      }
+      throw error;
     }
 
     const { data: taskData, error: insertError } = await supabaseClient
       .from('generation_tasks')
       .insert({
         user_id: user.id,
-        task_id: result.data.taskId,
+        task_id: kieResponse.data.taskId,
         generation_type: generation_type || 'text',
         prompt: prompt || null,
         source_image_url: source_image_url || null,
@@ -155,13 +190,16 @@ serve(async (req) => {
 
     if (insertError) {
       console.error('Database insert error:', insertError);
+      // Refund coin if database insert fails
+      await supabaseClient.rpc('add_coins', { user_id_param: user.id, amount: 1 });
+      console.log('Coin refunded due to database error');
       throw new Error('Failed to save task to database');
     }
 
-    console.log('Task created successfully:', result.data.taskId);
+    console.log('Task created successfully:', kieResponse.data.taskId);
 
     return new Response(
-      JSON.stringify({ success: true, taskId: result.data.taskId, dbId: taskData.id }),
+      JSON.stringify({ success: true, taskId: kieResponse.data.taskId, dbId: taskData.id }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

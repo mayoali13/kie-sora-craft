@@ -335,7 +335,10 @@ export default function Dashboard() {
           }
         });
 
-        if (segmentError) throw segmentError;
+        if (segmentError) {
+          await loadUserCoins(); // Refresh coin balance
+          throw segmentError;
+        }
 
         const segments = segmentData.segments as string[];
         
@@ -345,7 +348,10 @@ export default function Dashboard() {
         });
 
         // Create tasks for each segment
-        const segmentTasks = [];
+        let successCount = 0;
+        let errorCount = 0;
+        let lastError = null;
+        
         for (let i = 0; i < segments.length; i++) {
           const { data, error } = await supabase.functions.invoke('create-video-task', {
             body: {
@@ -365,10 +371,24 @@ export default function Dashboard() {
 
           if (error) {
             console.error(`Error creating segment ${i}:`, error);
+            errorCount++;
+            lastError = error;
+            
+            // Show error toast immediately
+            toast({
+              title: 'Segment Error',
+              description: error.message || 'Failed to create segment',
+              variant: 'destructive',
+            });
+            
+            // Stop if first segment fails
+            if (i === 0) {
+              break;
+            }
             continue;
           }
 
-          segmentTasks.push(data);
+          successCount++;
           
           toast({
             title: `Segment ${i + 1}/${segments.length} Started`,
@@ -379,10 +399,22 @@ export default function Dashboard() {
           await new Promise(resolve => setTimeout(resolve, 1000));
         }
 
-        toast({
-          title: 'All Segments Queued',
-          description: 'Videos will appear as they complete',
-        });
+        if (successCount === 0) {
+          throw new Error(lastError?.message || 'Failed to create any video segments');
+        }
+
+        if (successCount < segments.length) {
+          toast({
+            title: 'Partial Success',
+            description: `${successCount}/${segments.length} segments started. ${errorCount} failed.`,
+            variant: 'destructive',
+          });
+        } else {
+          toast({
+            title: 'All Segments Queued',
+            description: `${successCount} videos are being generated`,
+          });
+        }
       } else {
         // Normal single video generation
         const { data, error } = await supabase.functions.invoke('create-video-task', {
@@ -397,7 +429,10 @@ export default function Dashboard() {
           },
         });
 
-        if (error) throw error;
+        if (error) {
+          await loadUserCoins(); // Refresh coin balance
+          throw error;
+        }
 
         toast({
           title: 'Generation Started!',
@@ -419,11 +454,21 @@ export default function Dashboard() {
       await loadUserCoins();
     } catch (error: any) {
       console.error('Error generating video:', error);
+      
+      // Display clear error message
+      let errorMessage = 'Failed to start video generation';
+      if (error.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
-        title: 'Error',
-        description: error.message || 'Failed to start video generation',
+        title: 'Generation Failed',
+        description: errorMessage,
         variant: 'destructive',
       });
+      
+      // Refresh coin balance to show refunded coins
+      await loadUserCoins();
     } finally {
       setIsGenerating(false);
     }
