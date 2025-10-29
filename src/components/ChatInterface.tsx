@@ -274,7 +274,7 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="relative h-[calc(100vh-120px)] flex flex-col bg-background">
+    <div className="relative h-screen flex flex-col bg-background">
       {/* History Sidebar */}
       {showHistory && (
         <div className="absolute left-0 top-0 bottom-0 w-80 bg-background border-r z-10 flex flex-col">
@@ -352,8 +352,8 @@ export function ChatInterface() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="flex-1 w-full">
-            <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+          <ScrollArea className="flex-1 w-full pb-32">
+            <div className="max-w-3xl mx-auto px-6 py-8 space-y-6 pb-8">
               {messages.map((message) => (
                 <div key={message.id} className="flex gap-4">
                   <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
@@ -377,7 +377,7 @@ export function ChatInterface() {
         )}
 
         {/* Input Area - Gemini Style */}
-        <div className="sticky bottom-0 w-full border-t bg-background z-20">
+        <div className="fixed bottom-0 left-0 right-0 w-full border-t bg-background z-20">
           <div className="max-w-3xl mx-auto px-6 py-6">
             <div className="relative bg-muted/30 rounded-full border border-border/50 hover:border-border transition-colors">
               <div className="flex items-center gap-2 px-4 py-3">
