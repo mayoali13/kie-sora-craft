@@ -377,7 +377,7 @@ export function ChatInterface() {
         )}
 
         {/* Input Area - Gemini Style */}
-        <div className="w-full border-t bg-background">
+        <div className="sticky bottom-0 w-full border-t bg-background z-20">
           <div className="max-w-3xl mx-auto px-6 py-6">
             <div className="relative bg-muted/30 rounded-full border border-border/50 hover:border-border transition-colors">
               <div className="flex items-center gap-2 px-4 py-3">
