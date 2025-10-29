@@ -487,7 +487,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div>
+    <div className="h-full overflow-y-auto">
       {/* Main Content - Veo 3 Style */}
       <main className="mx-auto max-w-5xl px-6 py-12">
         <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'generate' | 'projects' | 'history' | 'combined')} className="w-full">
