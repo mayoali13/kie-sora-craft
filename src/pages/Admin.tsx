@@ -54,14 +54,15 @@ export default function Admin() {
   const isRootAdmin = location.pathname === '/admin';
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+    <SidebarProvider defaultOpen={true}>
+      <div className="min-h-screen flex w-full bg-background">
         <AdminSidebar />
         <div className="flex-1 flex flex-col">
-          <header className="h-14 flex items-center border-b px-4">
-            <SidebarTrigger />
+          <header className="h-16 flex items-center border-b px-6 bg-card shadow-sm sticky top-0 z-10">
+            <SidebarTrigger className="mr-4" />
+            <h2 className="text-xl font-semibold">Admin Panel</h2>
           </header>
-          <main className="flex-1">
+          <main className="flex-1 overflow-auto">
             {isRootAdmin ? (
               <AdminDashboard />
             ) : (

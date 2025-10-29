@@ -9,8 +9,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, CreditCard, DollarSign, Building2, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
 
 interface PaymentSetting {
   id: string;
@@ -105,36 +106,55 @@ export default function AdminPayments() {
   const offlineSetting = settings?.find(s => s.payment_method === 'offline');
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto p-8 space-y-8">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Payment Settings</h1>
-          <p className="text-muted-foreground">Configure payment methods and view pending payments</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">Payment Settings</h1>
+          <p className="text-muted-foreground mt-2">Configure payment methods and view pending payments</p>
         </div>
-        <Button asChild variant="outline">
+        <Button asChild size="lg" className="shadow-lg">
           <Link to="/admin/payments/pending">
             View Pending Payments
           </Link>
         </Button>
       </div>
 
-      <Tabs defaultValue="stripe" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="stripe">Stripe</TabsTrigger>
-          <TabsTrigger value="paypal">PayPal</TabsTrigger>
-          <TabsTrigger value="offline">Pay Offline</TabsTrigger>
+      <Tabs defaultValue="stripe" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3 h-14 p-1">
+          <TabsTrigger value="stripe" className="text-base">
+            <CreditCard className="h-4 w-4 mr-2" />
+            Stripe
+          </TabsTrigger>
+          <TabsTrigger value="paypal" className="text-base">
+            <DollarSign className="h-4 w-4 mr-2" />
+            PayPal
+          </TabsTrigger>
+          <TabsTrigger value="offline" className="text-base">
+            <Building2 className="h-4 w-4 mr-2" />
+            Pay Offline
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="stripe">
-          <Card>
-            <CardHeader>
+          <Card className="border-2 shadow-xl">
+            <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Stripe Configuration</CardTitle>
-                  <CardDescription>Configure your Stripe payment gateway</CardDescription>
+                <div className="flex items-center gap-3">
+                  <div className="p-3 rounded-lg bg-primary/10">
+                    <CreditCard className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl">Stripe Configuration</CardTitle>
+                    <CardDescription className="text-base">Configure your Stripe payment gateway</CardDescription>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Label htmlFor="stripe-active">Active</Label>
+                <div className="flex items-center space-x-3">
+                  {stripeSetting?.is_active && (
+                    <Badge variant="default" className="px-3 py-1">
+                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                      Active
+                    </Badge>
+                  )}
                   <Switch
                     id="stripe-active"
                     checked={stripeSetting?.is_active}
@@ -143,44 +163,57 @@ export default function AdminPayments() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="stripe-publishable">Publishable Key</Label>
+            <CardContent className="space-y-6 pt-6">
+              <div className="space-y-3">
+                <Label htmlFor="stripe-publishable" className="text-base font-medium">Publishable Key</Label>
                 <Input
                   id="stripe-publishable"
                   type="text"
                   placeholder="pk_test_..."
                   value={stripeConfig.publishable_key}
                   onChange={(e) => setStripeConfig({ ...stripeConfig, publishable_key: e.target.value })}
+                  className="h-12 text-base"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="stripe-secret">Secret Key</Label>
+              <div className="space-y-3">
+                <Label htmlFor="stripe-secret" className="text-base font-medium">Secret Key</Label>
                 <Input
                   id="stripe-secret"
                   type="password"
                   placeholder="sk_test_..."
                   value={stripeConfig.secret_key}
                   onChange={(e) => setStripeConfig({ ...stripeConfig, secret_key: e.target.value })}
+                  className="h-12 text-base"
                 />
               </div>
-              <Button onClick={handleSaveStripe} disabled={updateSettingMutation.isPending}>
-                {updateSettingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Stripe Settings'}
+              <Button onClick={handleSaveStripe} disabled={updateSettingMutation.isPending} size="lg" className="w-full shadow-md">
+                {updateSettingMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+                Save Stripe Settings
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="paypal">
-          <Card>
-            <CardHeader>
+          <Card className="border-2 shadow-xl">
+            <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>PayPal Configuration</CardTitle>
-                  <CardDescription>Configure your PayPal payment gateway</CardDescription>
+                <div className="flex items-center gap-3">
+                  <div className="p-3 rounded-lg bg-primary/10">
+                    <DollarSign className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl">PayPal Configuration</CardTitle>
+                    <CardDescription className="text-base">Configure your PayPal payment gateway</CardDescription>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Label htmlFor="paypal-active">Active</Label>
+                <div className="flex items-center space-x-3">
+                  {paypalSetting?.is_active && (
+                    <Badge variant="default" className="px-3 py-1">
+                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                      Active
+                    </Badge>
+                  )}
                   <Switch
                     id="paypal-active"
                     checked={paypalSetting?.is_active}
@@ -189,44 +222,57 @@ export default function AdminPayments() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="paypal-client">Client ID</Label>
+            <CardContent className="space-y-6 pt-6">
+              <div className="space-y-3">
+                <Label htmlFor="paypal-client" className="text-base font-medium">Client ID</Label>
                 <Input
                   id="paypal-client"
                   type="text"
                   placeholder="Your PayPal Client ID"
                   value={paypalConfig.client_id}
                   onChange={(e) => setPaypalConfig({ ...paypalConfig, client_id: e.target.value })}
+                  className="h-12 text-base"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="paypal-secret">Secret</Label>
+              <div className="space-y-3">
+                <Label htmlFor="paypal-secret" className="text-base font-medium">Secret</Label>
                 <Input
                   id="paypal-secret"
                   type="password"
                   placeholder="Your PayPal Secret"
                   value={paypalConfig.secret}
                   onChange={(e) => setPaypalConfig({ ...paypalConfig, secret: e.target.value })}
+                  className="h-12 text-base"
                 />
               </div>
-              <Button onClick={handleSavePaypal} disabled={updateSettingMutation.isPending}>
-                {updateSettingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save PayPal Settings'}
+              <Button onClick={handleSavePaypal} disabled={updateSettingMutation.isPending} size="lg" className="w-full shadow-md">
+                {updateSettingMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+                Save PayPal Settings
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="offline">
-          <Card>
-            <CardHeader>
+          <Card className="border-2 shadow-xl">
+            <CardHeader className="pb-4">
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Offline Payment Configuration</CardTitle>
-                  <CardDescription>Configure bank account details for manual payments</CardDescription>
+                <div className="flex items-center gap-3">
+                  <div className="p-3 rounded-lg bg-primary/10">
+                    <Building2 className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl">Offline Payment Configuration</CardTitle>
+                    <CardDescription className="text-base">Configure bank account details for manual payments</CardDescription>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Label htmlFor="offline-active">Active</Label>
+                <div className="flex items-center space-x-3">
+                  {offlineSetting?.is_active && (
+                    <Badge variant="default" className="px-3 py-1">
+                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                      Active
+                    </Badge>
+                  )}
                   <Switch
                     id="offline-active"
                     checked={offlineSetting?.is_active}
@@ -235,59 +281,69 @@ export default function AdminPayments() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="bank-name">Bank Name</Label>
-                <Input
-                  id="bank-name"
-                  type="text"
-                  placeholder="Your Bank Name"
-                  value={offlineConfig.bank_name}
-                  onChange={(e) => setOfflineConfig({ ...offlineConfig, bank_name: e.target.value })}
-                />
+            <CardContent className="space-y-6 pt-6">
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label htmlFor="bank-name" className="text-base font-medium">Bank Name</Label>
+                  <Input
+                    id="bank-name"
+                    type="text"
+                    placeholder="Your Bank Name"
+                    value={offlineConfig.bank_name}
+                    onChange={(e) => setOfflineConfig({ ...offlineConfig, bank_name: e.target.value })}
+                    className="h-12 text-base"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label htmlFor="account-holder" className="text-base font-medium">Account Holder Name</Label>
+                  <Input
+                    id="account-holder"
+                    type="text"
+                    placeholder="John Doe"
+                    value={offlineConfig.account_holder}
+                    onChange={(e) => setOfflineConfig({ ...offlineConfig, account_holder: e.target.value })}
+                    className="h-12 text-base"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="account-holder">Account Holder Name</Label>
-                <Input
-                  id="account-holder"
-                  type="text"
-                  placeholder="John Doe"
-                  value={offlineConfig.account_holder}
-                  onChange={(e) => setOfflineConfig({ ...offlineConfig, account_holder: e.target.value })}
-                />
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <Label htmlFor="account-number" className="text-base font-medium">Account Number</Label>
+                  <Input
+                    id="account-number"
+                    type="text"
+                    placeholder="1234567890"
+                    value={offlineConfig.account_number}
+                    onChange={(e) => setOfflineConfig({ ...offlineConfig, account_number: e.target.value })}
+                    className="h-12 text-base"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <Label htmlFor="swift-code" className="text-base font-medium">SWIFT/BIC Code</Label>
+                  <Input
+                    id="swift-code"
+                    type="text"
+                    placeholder="ABCDUS33XXX"
+                    value={offlineConfig.swift_code}
+                    onChange={(e) => setOfflineConfig({ ...offlineConfig, swift_code: e.target.value })}
+                    className="h-12 text-base"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="account-number">Account Number</Label>
-                <Input
-                  id="account-number"
-                  type="text"
-                  placeholder="1234567890"
-                  value={offlineConfig.account_number}
-                  onChange={(e) => setOfflineConfig({ ...offlineConfig, account_number: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="swift-code">SWIFT/BIC Code</Label>
-                <Input
-                  id="swift-code"
-                  type="text"
-                  placeholder="ABCDUS33XXX"
-                  value={offlineConfig.swift_code}
-                  onChange={(e) => setOfflineConfig({ ...offlineConfig, swift_code: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="instructions">Payment Instructions</Label>
+              <div className="space-y-3">
+                <Label htmlFor="instructions" className="text-base font-medium">Payment Instructions</Label>
                 <Textarea
                   id="instructions"
                   placeholder="Additional instructions for customers making offline payments..."
                   value={offlineConfig.instructions}
                   onChange={(e) => setOfflineConfig({ ...offlineConfig, instructions: e.target.value })}
-                  rows={4}
+                  rows={5}
+                  className="text-base"
                 />
               </div>
-              <Button onClick={handleSaveOffline} disabled={updateSettingMutation.isPending}>
-                {updateSettingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Offline Settings'}
+              <Button onClick={handleSaveOffline} disabled={updateSettingMutation.isPending} size="lg" className="w-full shadow-md">
+                {updateSettingMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+                Save Offline Settings
               </Button>
             </CardContent>
           </Card>
