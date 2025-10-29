@@ -4,6 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { Send, Video, Sparkles, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { VideoCreationDialog } from './VideoCreationDialog';
 
 interface Message {
   id: string;
@@ -19,15 +20,16 @@ interface Conversation {
 }
 
 interface GeminiChatProps {
-  onCreateVideo: () => void;
+  // Props can be added here if needed in future
 }
 
-export function GeminiChat({ onCreateVideo }: GeminiChatProps) {
+export function GeminiChat(props: GeminiChatProps = {}) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showVideoDialog, setShowVideoDialog] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -268,7 +270,7 @@ export function GeminiChat({ onCreateVideo }: GeminiChatProps) {
             <Sparkles className="h-5 w-5 text-primary" />
             <h1 className="text-lg font-semibold">AI Assistant</h1>
           </div>
-          <Button onClick={onCreateVideo} className="gap-2">
+          <Button onClick={() => setShowVideoDialog(true)} className="gap-2">
             <Video className="h-4 w-4" />
             Create Video
           </Button>
@@ -338,6 +340,9 @@ export function GeminiChat({ onCreateVideo }: GeminiChatProps) {
           </div>
         </div>
       </div>
+
+      {/* Video Creation Dialog */}
+      <VideoCreationDialog open={showVideoDialog} onOpenChange={setShowVideoDialog} />
     </div>
   );
 }
