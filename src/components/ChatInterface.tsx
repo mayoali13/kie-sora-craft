@@ -467,9 +467,9 @@ function ChatSidebar({
 
   return (
     <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-72'} collapsible="icon">
-      <SidebarContent className="bg-muted/10 flex flex-col h-full">
+      <SidebarContent className="bg-muted/10 flex flex-col h-full overflow-hidden">
         {/* Top Section - Fixed (not scrollable) */}
-        <div className="flex-shrink-0 p-3">
+        <div className="flex-shrink-0 p-3 pt-4">
           <div className="flex items-center justify-between mb-4">
             <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
               <Menu className="h-5 w-5" />
