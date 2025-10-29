@@ -1,4 +1,4 @@
-import { LayoutDashboard, DollarSign, LogOut } from 'lucide-react';
+import { LayoutDashboard, DollarSign, LogOut, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import {
   Sidebar,
@@ -17,6 +17,7 @@ import { useAuth } from '@/hooks/useAuth';
 const menuItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
   { title: 'Plans', url: '/admin/plans', icon: DollarSign },
+  { title: 'Users', url: '/admin/users', icon: Users },
 ];
 
 export function AdminSidebar() {

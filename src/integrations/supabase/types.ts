@@ -265,6 +265,14 @@ export type Database = {
         Args: { amount: number; user_id_param: string }
         Returns: boolean
       }
+      admin_update_user_coins: {
+        Args: { new_coins: number; target_user_id: string }
+        Returns: boolean
+      }
+      admin_update_user_plan: {
+        Args: { new_plan: string; target_user_id: string }
+        Returns: boolean
+      }
       deduct_coins: {
         Args: { amount: number; user_id_param: string }
         Returns: boolean

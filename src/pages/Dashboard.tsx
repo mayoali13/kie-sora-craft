@@ -15,6 +15,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 
 interface GenerationTask {
@@ -72,6 +81,7 @@ export default function Dashboard() {
   // Projects
   const [projects, setProjects] = useState<any[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [showNoCoinDialog, setShowNoCoinDialog] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -236,11 +246,7 @@ export default function Dashboard() {
     }
 
     if (coins < 1) {
-      toast({
-        title: 'Insufficient coins',
-        description: 'You need at least 1 coin to generate a video',
-        variant: 'destructive',
-      });
+      setShowNoCoinDialog(true);
       return;
     }
 
@@ -410,11 +416,7 @@ export default function Dashboard() {
     }
 
     if (coins < 1) {
-      toast({
-        title: 'Insufficient coins',
-        description: 'You need at least 1 coin to combine videos',
-        variant: 'destructive',
-      });
+      setShowNoCoinDialog(true);
       return;
     }
 
@@ -469,6 +471,9 @@ export default function Dashboard() {
             <div className="flex h-14 items-center justify-between">
               <h1 className="text-lg font-medium">Video Generator</h1>
               <div className="flex items-center gap-3">
+                <Button variant="ghost" size="sm" onClick={() => navigate('/pricing')}>
+                  Pricing
+                </Button>
                 {isAdmin && (
                   <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
                     <Shield className="h-4 w-4" />
@@ -508,6 +513,9 @@ export default function Dashboard() {
           <div className="flex h-14 items-center justify-between">
             <h1 className="text-lg font-medium">Video Generator</h1>
             <div className="flex items-center gap-3">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/pricing')}>
+                Pricing
+              </Button>
               {isAdmin && (
                 <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
                   <Shield className="h-4 w-4" />
@@ -1110,6 +1118,28 @@ export default function Dashboard() {
           </TabsContent>
         </Tabs>
       </main>
+
+      <AlertDialog open={showNoCoinDialog} onOpenChange={setShowNoCoinDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Coins className="h-5 w-5 text-primary" />
+              No Coins Available
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              You've used all your free coins. Purchase more coins to continue creating amazing videos!
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => {
+              setShowNoCoinDialog(false);
+              navigate('/pricing');
+            }}>
+              View Pricing Plans
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

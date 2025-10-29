@@ -10,6 +10,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Admin from "./pages/Admin";
 import AdminPlans from "./pages/AdminPlans";
+import AdminUsers from "./pages/AdminUsers";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
@@ -37,13 +38,27 @@ const App = () => (
             <Route
               path="/admin"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requireAdmin>
                   <Admin />
                 </ProtectedRoute>
               }
-            >
-              <Route path="plans" element={<AdminPlans />} />
-            </Route>
+            />
+            <Route
+              path="/admin/plans"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminPlans />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminUsers />
+                </ProtectedRoute>
+              }
+            />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
