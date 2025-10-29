@@ -435,6 +435,38 @@ export function ChatInterface() {
                     )}
                   </Button>
                 </div>
+
+                {/* Copy and Edit Icons */}
+                <div className="flex items-center justify-center gap-2 mt-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 rounded-md hover:bg-muted text-muted-foreground"
+                    onClick={() => {
+                      if (input) {
+                        navigator.clipboard.writeText(input);
+                        toast({
+                          title: 'Copied to clipboard',
+                        });
+                      }
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5 mr-1.5" />
+                    <span className="text-xs">Copy</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 rounded-md hover:bg-muted text-muted-foreground"
+                    onClick={() => {
+                      setInput('');
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <PenSquare className="h-3.5 w-3.5 mr-1.5" />
+                    <span className="text-xs">Clear</span>
+                  </Button>
+                </div>
               </div>
 
               <p className="text-xs text-center text-muted-foreground/60 mt-2 sm:mt-2.5 md:mt-3 px-2">
