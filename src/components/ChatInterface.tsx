@@ -300,45 +300,54 @@ export function ChatInterface() {
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <div className="flex w-full h-screen">
-        {/* History Sidebar - Hidden by default on mobile */}
-        <div className="hidden md:block">
-          <ChatSidebar
-            conversations={conversations}
-            activeConversationId={activeConversationId}
-            onSelectConversation={setActiveConversationId}
-            onDeleteConversation={deleteConversation}
-            onDuplicateConversation={duplicateConversation}
-            onNewChat={createNewConversation}
-          />
-        </div>
+      <div className="flex w-full h-screen overflow-hidden">
+        {/* History Sidebar with Toggle */}
+        <ChatSidebar
+          conversations={conversations}
+          activeConversationId={activeConversationId}
+          onSelectConversation={setActiveConversationId}
+          onDeleteConversation={deleteConversation}
+          onDuplicateConversation={duplicateConversation}
+          onNewChat={createNewConversation}
+        />
 
         {/* Main Chat Area */}
         <div className="flex-1 flex flex-col items-center relative bg-background w-full overflow-hidden">
+          {/* Top Bar with Menu Toggle - Mobile */}
+          <div className="w-full border-b bg-background sticky top-0 z-10 md:hidden">
+            <div className="flex items-center justify-between px-4 py-3">
+              <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
+                <Menu className="h-5 w-5" />
+              </SidebarTrigger>
+              <h2 className="text-lg font-medium">Gemini</h2>
+              <div className="w-10" /> {/* Spacer */}
+            </div>
+          </div>
+
           {messages.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center w-full overflow-y-auto">
-              <div className="text-center space-y-8 max-w-2xl px-6 pb-40">
-                <h1 className="text-3xl md:text-5xl font-normal text-primary capitalize">
+            <div className="flex-1 flex items-center justify-center w-full overflow-y-auto px-4">
+              <div className="text-center space-y-6 md:space-y-8 max-w-2xl pb-40">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal text-primary capitalize">
                   Hello, {userName}
                 </h1>
               </div>
             </div>
           ) : (
-            <div className="flex-1 w-full overflow-y-auto pb-40">
-              <div className="max-w-3xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 md:space-y-8">
+            <div className="flex-1 w-full overflow-y-auto">
+              <div className="max-w-3xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6 md:space-y-8 pb-40">
                 {messages.map((message) => (
-                  <div key={message.id} className="flex gap-3 md:gap-4">
-                    <div className={`flex-shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center text-base md:text-lg ${
+                  <div key={message.id} className="flex gap-2 sm:gap-3 md:gap-4">
+                    <div className={`flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-sm sm:text-base md:text-lg ${
                       message.role === 'user' 
                         ? 'bg-primary/10' 
                         : 'bg-gradient-to-br from-blue-500 to-purple-600'
                     }`}>
                       {message.role === 'user' ? '👤' : (
-                        <span className="text-white font-semibold text-xs md:text-sm">G</span>
+                        <span className="text-white font-semibold text-xs sm:text-xs md:text-sm">G</span>
                       )}
                     </div>
-                    <div className="flex-1 space-y-2 pt-1">
-                      <div className="text-sm md:text-base leading-relaxed prose prose-sm max-w-none dark:prose-invert">
+                    <div className="flex-1 space-y-2 pt-0.5 sm:pt-1">
+                      <div className="text-sm sm:text-base leading-relaxed prose prose-sm max-w-none dark:prose-invert">
                         <MessageContent content={message.content} />
                       </div>
                     </div>
@@ -349,11 +358,11 @@ export function ChatInterface() {
             </div>
           )}
 
-          {/* Input Area - Fixed at Bottom */}
+          {/* Input Area - Fully Responsive & Fixed */}
           <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
-            <div className="max-w-3xl mx-auto px-3 md:px-6 py-4 md:py-6">
-              <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
-                <div className="flex items-center gap-1 md:gap-2 px-2 md:px-4 py-2 md:py-3">
+            <div className="max-w-3xl mx-auto px-2 sm:px-3 md:px-6 py-3 sm:py-4 md:py-6">
+              <div className="relative bg-background rounded-2xl sm:rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
+                <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3">
                   {/* File Upload Input (hidden) */}
                   <input
                     ref={fileInputRef}
@@ -364,31 +373,24 @@ export function ChatInterface() {
                     multiple
                   />
 
-                  {/* Menu Toggle - Mobile Only */}
-                  <div className="md:hidden">
-                    <SidebarTrigger className="rounded-full h-9 w-9 p-0 hover:bg-muted">
-                      <Menu className="h-5 w-5" />
-                    </SidebarTrigger>
-                  </div>
-
                   {/* Plus Icon for File Upload */}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="rounded-full h-9 md:h-10 w-9 md:w-10 p-0 hover:bg-muted"
+                    className="rounded-full h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 p-0 hover:bg-muted flex-shrink-0"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <Plus className="h-4 md:h-5 w-4 md:w-5" />
+                    <Plus className="h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5" />
                   </Button>
 
-                  {/* Tools Button - Desktop Only */}
+                  {/* Tools Button - Hidden on mobile */}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="hidden md:flex rounded-full h-10 gap-2 px-3 hover:bg-muted"
+                    className="hidden sm:flex rounded-full h-9 md:h-10 gap-1.5 md:gap-2 px-2 md:px-3 hover:bg-muted flex-shrink-0"
                   >
-                    <Sparkles className="h-4 w-4" />
-                    <span className="text-sm">Tools</span>
+                    <Sparkles className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                    <span className="text-xs md:text-sm">Tools</span>
                   </Button>
 
                   {/* Input */}
@@ -404,12 +406,12 @@ export function ChatInterface() {
                     }}
                     placeholder="Ask Gemini"
                     disabled={isLoading}
-                    className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm md:text-base h-10 md:h-12 placeholder:text-muted-foreground/60"
+                    className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-sm md:text-base h-9 sm:h-10 md:h-12 placeholder:text-muted-foreground/60 min-w-0"
                   />
 
                   {/* Model Selector */}
                   <Select value={model} onValueChange={setModel}>
-                    <SelectTrigger className="w-24 md:w-32 h-9 md:h-10 border-0 bg-transparent focus:ring-0 hover:bg-muted rounded-full text-xs md:text-sm">
+                    <SelectTrigger className="w-20 sm:w-24 md:w-32 h-8 sm:h-9 md:h-10 border-0 bg-transparent focus:ring-0 hover:bg-muted rounded-full text-xs sm:text-xs md:text-sm flex-shrink-0">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -422,36 +424,24 @@ export function ChatInterface() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="rounded-full h-9 md:h-10 w-9 md:w-10 p-0 hover:bg-muted"
+                    className="rounded-full h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 p-0 hover:bg-muted flex-shrink-0"
                     onClick={sendMessage}
                     disabled={isLoading || !input.trim()}
                   >
                     {isLoading ? (
-                      <Loader2 className="h-4 md:h-5 w-4 md:w-5 animate-spin" />
+                      <Loader2 className="h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5 animate-spin" />
                     ) : (
-                      <Mic className="h-4 md:h-5 w-4 md:w-5" />
+                      <Mic className="h-4 w-4 sm:h-4 sm:w-4 md:h-5 md:w-5" />
                     )}
                   </Button>
                 </div>
               </div>
 
-              <p className="text-xs text-center text-muted-foreground/60 mt-2 md:mt-3">
+              <p className="text-xs text-center text-muted-foreground/60 mt-2 sm:mt-2.5 md:mt-3 px-2">
                 Gemini can make mistakes, so double-check it
               </p>
             </div>
           </div>
-        </div>
-
-        {/* Mobile Sidebar Overlay */}
-        <div className="md:hidden">
-          <ChatSidebar
-            conversations={conversations}
-            activeConversationId={activeConversationId}
-            onSelectConversation={setActiveConversationId}
-            onDeleteConversation={deleteConversation}
-            onDuplicateConversation={duplicateConversation}
-            onNewChat={createNewConversation}
-          />
         </div>
       </div>
     </SidebarProvider>
