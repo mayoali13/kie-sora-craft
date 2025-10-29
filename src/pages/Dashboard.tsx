@@ -691,7 +691,7 @@ export default function Dashboard() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="5">5 seconds</SelectItem>
+                      <SelectItem value="5">15 seconds</SelectItem>
                       <SelectItem value="10">10 seconds</SelectItem>
                       <SelectItem value="long" disabled={!userSupportsLongVideo}>
                         <span className="flex items-center gap-2">
