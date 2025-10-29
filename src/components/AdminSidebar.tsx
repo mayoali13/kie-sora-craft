@@ -40,7 +40,7 @@ export function AdminSidebar() {
     <Sidebar className="border-r bg-card" collapsible="none">
       <SidebarContent className="py-6">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xl font-bold px-4 mb-6">
+          <SidebarGroupLabel className="text-xl font-bold px-4 mb-6 text-foreground">
             🎬 MayoGen Admin
           </SidebarGroupLabel>
           <SidebarGroupContent className="mt-2">
@@ -54,7 +54,7 @@ export function AdminSidebar() {
                       className={({ isActive }) =>
                         isActive
                           ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                          : 'hover:bg-muted/80 transition-colors'
+                          : 'text-foreground hover:bg-muted/80 transition-colors'
                       }
                     >
                       <item.icon className="mr-3 h-5 w-5" />
@@ -67,7 +67,7 @@ export function AdminSidebar() {
               <Collapsible defaultOpen={isPaymentRoute} className="mt-1">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
-                    <SidebarMenuButton className="w-full h-11 hover:bg-muted/80">
+                    <SidebarMenuButton className="w-full h-11 text-foreground hover:bg-muted/80">
                       <CreditCard className="mr-3 h-5 w-5" />
                       <span className="text-base">Payments</span>
                       <ChevronDown className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
@@ -83,7 +83,7 @@ export function AdminSidebar() {
                               className={({ isActive }) =>
                                 isActive
                                   ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                                  : 'hover:bg-muted/80 transition-colors'
+                                  : 'text-foreground hover:bg-muted/80 transition-colors'
                               }
                             >
                               <item.icon className="mr-3 h-4 w-4" />
