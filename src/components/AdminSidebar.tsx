@@ -1,5 +1,5 @@
-import { LayoutDashboard, DollarSign, LogOut, Users, CreditCard } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { LayoutDashboard, DollarSign, LogOut, Users, CreditCard, Receipt, Settings, ChevronDown } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   Sidebar,
   SidebarContent,
@@ -9,20 +9,32 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarFooter,
 } from '@/components/ui/sidebar';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 
-const menuItems = [
+const mainMenuItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
   { title: 'Plans', url: '/admin/plans', icon: DollarSign },
   { title: 'Users', url: '/admin/users', icon: Users },
-  { title: 'Payments', url: '/admin/payments', icon: CreditCard },
+];
+
+const paymentMenuItems = [
+  { title: 'Settings', url: '/admin/payments', icon: Settings },
+  { title: 'All Transactions', url: '/admin/transactions', icon: Receipt },
+  { title: 'Pending Payments', url: '/admin/payments/pending', icon: CreditCard },
 ];
 
 export function AdminSidebar() {
   const { signOut } = useAuth();
+  const location = useLocation();
+  const isPaymentRoute = location.pathname.includes('/admin/payments') || 
+                         location.pathname.includes('/admin/transactions');
 
   return (
     <Sidebar>
@@ -33,7 +45,7 @@ export function AdminSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent className="mt-4">
             <SidebarMenu>
-              {menuItems.map((item) => (
+              {mainMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink
@@ -51,6 +63,39 @@ export function AdminSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              
+              <Collapsible defaultOpen={isPaymentRoute}>
+                <SidebarMenuItem>
+                  <CollapsibleTrigger asChild>
+                    <SidebarMenuButton className="w-full">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      <span>Payments</span>
+                      <ChevronDown className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
+                    </SidebarMenuButton>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <SidebarMenuSub>
+                      {paymentMenuItems.map((item) => (
+                        <SidebarMenuSubItem key={item.title}>
+                          <SidebarMenuSubButton asChild>
+                            <NavLink
+                              to={item.url}
+                              className={({ isActive }) =>
+                                isActive
+                                  ? 'bg-primary/10 text-primary font-medium'
+                                  : 'hover:bg-muted/50'
+                              }
+                            >
+                              <item.icon className="mr-2 h-4 w-4" />
+                              <span>{item.title}</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
+                    </SidebarMenuSub>
+                  </CollapsibleContent>
+                </SidebarMenuItem>
+              </Collapsible>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

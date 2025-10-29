@@ -12,6 +12,7 @@ import Admin from "./pages/Admin";
 import AdminPlans from "./pages/AdminPlans";
 import AdminUsers from "./pages/AdminUsers";
 import AdminPayments from "./pages/AdminPayments";
+import AdminTransactions from "./pages/AdminTransactions";
 import AdminPendingPayments from "./pages/AdminPendingPayments";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
@@ -66,6 +67,14 @@ const App = () => (
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminPayments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/transactions"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminTransactions />
                 </ProtectedRoute>
               }
             />
