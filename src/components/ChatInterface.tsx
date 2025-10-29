@@ -302,7 +302,7 @@ export function ChatInterface() {
         {/* Main Chat Area */}
         <div className="flex-1 flex flex-col items-center relative bg-background w-full">
           {messages.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center w-full">
+            <div className="flex-1 flex items-center justify-center w-full pb-40">
               <div className="text-center space-y-8 max-w-2xl px-6">
                 <h1 className="text-5xl font-normal text-primary capitalize">
                   Hello, {userName}
@@ -335,8 +335,8 @@ export function ChatInterface() {
             </ScrollArea>
           )}
 
-          {/* Input Area - Fixed at Bottom */}
-          <div className="fixed bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
+          {/* Input Area - Fixed within response area */}
+          <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
             <div className="max-w-3xl mx-auto px-6 py-6">
               <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
                 <div className="flex items-center gap-2 px-4 py-3">
