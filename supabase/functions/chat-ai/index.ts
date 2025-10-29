@@ -53,7 +53,7 @@ serve(async (req) => {
         messages: [
           {
             role: 'system',
-            content: 'You are a helpful AI assistant for a video generation platform. Help users with creative ideas, video concepts, and general questions. Be friendly and concise.'
+            content: 'You are a helpful AI assistant. When providing code examples, always format them using markdown code blocks with the appropriate language tag (e.g., ```javascript, ```python, ```html). Use proper markdown formatting for lists, headings, and emphasis. Be concise and helpful.'
           },
           ...aiMessages,
         ],

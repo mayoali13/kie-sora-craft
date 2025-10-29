@@ -4,14 +4,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Plus, Mic, ChevronDown, Sparkles, Trash2, Copy, History } from 'lucide-react';
+import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { MessageContent } from '@/components/MessageContent';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
   Select,
@@ -365,9 +365,9 @@ export function ChatInterface() {
                     <p className="text-sm font-medium">
                       {message.role === 'user' ? 'You' : 'AI Assistant'}
                     </p>
-                    <p className="text-sm whitespace-pre-wrap leading-relaxed">
-                      {message.content}
-                    </p>
+                    <div className="text-sm leading-relaxed prose prose-sm max-w-none dark:prose-invert">
+                      <MessageContent content={message.content} />
+                    </div>
                   </div>
                 </div>
               ))}
