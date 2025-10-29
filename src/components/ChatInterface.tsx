@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, Menu } from 'lucide-react';
+import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, Menu, PenSquare, Settings } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Sidebar,
@@ -293,6 +293,7 @@ export function ChatInterface() {
           onSelectConversation={setActiveConversationId}
           onDeleteConversation={deleteConversation}
           onDuplicateConversation={duplicateConversation}
+          onNewChat={createNewConversation}
         />
 
         {/* Main Chat Area */}
@@ -337,16 +338,6 @@ export function ChatInterface() {
           <div className="max-w-3xl mx-auto px-6 py-6">
             <div className="relative bg-muted/30 rounded-full border border-border/50 hover:border-border transition-colors">
               <div className="flex items-center gap-2 px-4 py-3">
-                {/* Plus Button */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full h-9 w-9 p-0"
-                  onClick={createNewConversation}
-                >
-                  <Plus className="h-5 w-5" />
-                </Button>
-
                 {/* Sidebar Toggle */}
                 <SidebarTrigger className="rounded-full h-9 w-9 p-0">
                   <Menu className="h-5 w-5" />
@@ -413,29 +404,47 @@ function ChatSidebar({
   onSelectConversation,
   onDeleteConversation,
   onDuplicateConversation,
+  onNewChat,
 }: {
   conversations: Conversation[];
   activeConversationId: string | null;
   onSelectConversation: (id: string) => void;
   onDeleteConversation: (id: string) => void;
   onDuplicateConversation: (id: string) => void;
+  onNewChat: () => void;
 }) {
   const { state } = useSidebar();
 
   return (
-    <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-64'} collapsible="icon">
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-lg font-semibold px-4 py-3">
-            Chat History
-          </SidebarGroupLabel>
+    <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-72'} collapsible="icon">
+      <SidebarContent className="bg-muted/30">
+        {/* Top Section */}
+        <div className="p-3 space-y-2 border-b">
+          <div className="flex items-center gap-2 mb-4">
+            <SidebarTrigger className="h-10 w-10">
+              <Menu className="h-5 w-5" />
+            </SidebarTrigger>
+          </div>
+
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 h-10"
+            onClick={onNewChat}
+          >
+            <PenSquare className="h-5 w-5" />
+            <span>New chat</span>
+          </Button>
+        </div>
+
+        {/* Conversation History */}
+        <SidebarGroup className="flex-1">
           <SidebarGroupContent>
-            <ScrollArea className="h-[calc(100vh-80px)]">
-              <SidebarMenu>
+            <ScrollArea className="h-[calc(100vh-200px)]">
+              <SidebarMenu className="px-2 py-2">
                 {conversations.map((conv) => (
                   <SidebarMenuItem key={conv.id}>
                     <div
-                      className={`group relative rounded-lg mx-2 my-1 ${
+                      className={`group relative rounded-lg my-1 ${
                         activeConversationId === conv.id
                           ? 'bg-muted'
                           : 'hover:bg-muted/50'
@@ -489,6 +498,17 @@ function ChatSidebar({
             </ScrollArea>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Bottom Section */}
+        <div className="p-3 border-t mt-auto">
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 h-10"
+          >
+            <Settings className="h-5 w-5" />
+            <span>Settings & help</span>
+          </Button>
+        </div>
       </SidebarContent>
     </Sidebar>
   );
