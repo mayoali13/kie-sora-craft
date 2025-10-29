@@ -340,11 +340,6 @@ export function ChatInterface() {
             <div className="max-w-3xl mx-auto px-6 py-6">
               <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
                 <div className="flex items-center gap-2 px-4 py-3">
-                  {/* Sidebar Toggle */}
-                  <SidebarTrigger className="rounded-full h-10 w-10 p-0 hover:bg-muted">
-                    <Menu className="h-5 w-5" />
-                  </SidebarTrigger>
-
                   {/* Input */}
                   <Input
                     ref={inputRef}
@@ -420,12 +415,14 @@ function ChatSidebar({
   return (
     <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-72'} collapsible="icon">
       <SidebarContent className="bg-background border-r">
-        {/* Top Section */}
-        <div className="p-3 space-y-2">
-          <div className="flex items-center gap-2 mb-2">
+        {/* Top Section with Toggle */}
+        <div className="p-3 space-y-2 border-b">
+          <div className="flex items-center justify-between mb-2">
             <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
               <Menu className="h-5 w-5" />
             </SidebarTrigger>
+            <span className="text-sm font-medium">Gemini</span>
+            <div className="w-10" /> {/* Spacer for alignment */}
           </div>
 
           <Button
