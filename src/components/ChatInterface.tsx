@@ -3,16 +3,23 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Send, Plus, Trash2, Copy, MessageSquare, MoreVertical } from 'lucide-react';
+import { Loader2, Plus, Mic, ChevronDown, Sparkles, Trash2, Copy, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface Message {
   id: string;
@@ -35,7 +42,10 @@ export function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [model, setModel] = useState('2.5 Flash');
+  const [showHistory, setShowHistory] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     loadConversations();
@@ -81,7 +91,7 @@ export function ChatInterface() {
         .from('chat_messages')
         .select('id, role, content, created_at')
         .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true});
+        .order('created_at', { ascending: true });
 
       if (error) throw error;
       setMessages(data || []);
@@ -106,17 +116,14 @@ export function ChatInterface() {
       setConversations([data, ...conversations]);
       setActiveConversationId(data.id);
       setMessages([]);
+      setShowHistory(false);
+      inputRef.current?.focus();
       
       toast({
-        title: 'New conversation created',
+        title: 'New conversation started',
       });
     } catch (error) {
       console.error('Error creating conversation:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to create conversation',
-        variant: 'destructive',
-      });
     }
   };
 
@@ -142,17 +149,11 @@ export function ChatInterface() {
       });
     } catch (error) {
       console.error('Error deleting conversation:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to delete conversation',
-        variant: 'destructive',
-      });
     }
   };
 
   const duplicateConversation = async (conversationId: string) => {
     try {
-      // Get original conversation messages
       const { data: originalMessages, error: messagesError }: any = await (supabase as any)
         .from('chat_messages')
         .select('role, content')
@@ -161,7 +162,6 @@ export function ChatInterface() {
 
       if (messagesError) throw messagesError;
 
-      // Create new conversation
       const { data: newConv, error: convError }: any = await (supabase as any)
         .from('chat_conversations')
         .insert({
@@ -173,7 +173,6 @@ export function ChatInterface() {
 
       if (convError) throw convError;
 
-      // Copy messages
       if (originalMessages && originalMessages.length > 0) {
         const newMessages = originalMessages.map((msg: any) => ({
           conversation_id: newConv.id,
@@ -181,83 +180,84 @@ export function ChatInterface() {
           content: msg.content,
         }));
 
-        const { error: insertError }: any = await (supabase as any)
-          .from('chat_messages')
-          .insert(newMessages);
-
-        if (insertError) throw insertError;
+        await (supabase as any).from('chat_messages').insert(newMessages);
       }
 
       setConversations([newConv, ...conversations]);
       setActiveConversationId(newConv.id);
+      setShowHistory(false);
 
       toast({
         title: 'Conversation duplicated',
       });
     } catch (error) {
       console.error('Error duplicating conversation:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to duplicate conversation',
-        variant: 'destructive',
-      });
     }
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || !activeConversationId || isLoading) return;
+    if (!input.trim() || isLoading) return;
 
     const userMessage = input.trim();
     setInput('');
     setIsLoading(true);
 
+    // Create new conversation if none exists
+    let convId = activeConversationId;
+    if (!convId) {
+      const { data: newConv }: any = await (supabase as any)
+        .from('chat_conversations')
+        .insert({
+          user_id: user?.id,
+          title: userMessage.slice(0, 50) + (userMessage.length > 50 ? '...' : ''),
+        })
+        .select('id, title, created_at')
+        .single();
+      
+      if (newConv) {
+        convId = newConv.id;
+        setActiveConversationId(convId);
+        setConversations([newConv, ...conversations]);
+      }
+    }
+
     try {
-      // Save user message
-      const { error: userMsgError }: any = await (supabase as any)
+      await (supabase as any)
         .from('chat_messages')
         .insert({
-          conversation_id: activeConversationId,
+          conversation_id: convId,
           role: 'user',
           content: userMessage,
         });
 
-      if (userMsgError) throw userMsgError;
+      await loadMessages(convId!);
 
-      // Reload messages to show user message
-      await loadMessages(activeConversationId);
-
-      // Call AI
       const { data, error } = await supabase.functions.invoke('chat-ai', {
         body: {
-          conversationId: activeConversationId,
+          conversationId: convId,
           message: userMessage,
         },
       });
 
       if (error) throw error;
 
-      // Save AI response
-      const { error: aiMsgError }: any = await (supabase as any)
+      await (supabase as any)
         .from('chat_messages')
         .insert({
-          conversation_id: activeConversationId,
+          conversation_id: convId,
           role: 'assistant',
           content: data.response,
         });
 
-      if (aiMsgError) throw aiMsgError;
+      await loadMessages(convId!);
 
-      // Reload messages to show AI response
-      await loadMessages(activeConversationId);
-
-      // Update conversation title if it's the first message
-      const conv = conversations.find(c => c.id === activeConversationId);
+      const conv = conversations.find(c => c.id === convId);
       if (conv && conv.title === 'New Conversation') {
         const newTitle = userMessage.slice(0, 50) + (userMessage.length > 50 ? '...' : '');
         await (supabase as any)
           .from('chat_conversations')
           .update({ title: newTitle })
-          .eq('id', activeConversationId);
+          .eq('id', convId);
         await loadConversations();
       }
     } catch (error: any) {
@@ -269,144 +269,189 @@ export function ChatInterface() {
       });
     } finally {
       setIsLoading(false);
+      inputRef.current?.focus();
     }
   };
 
   return (
-    <div className="flex h-[calc(100vh-120px)] gap-4">
-      {/* Conversations Sidebar */}
-      <Card className="w-80 p-4 flex flex-col">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold">Conversations</h3>
-          <Button size="sm" onClick={createNewConversation}>
-            <Plus className="h-4 w-4" />
-          </Button>
-        </div>
-        
-        <ScrollArea className="flex-1">
-          <div className="space-y-2">
-            {conversations.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">No conversations yet</p>
-              </div>
-            ) : (
-              conversations.map((conv) => (
+    <div className="relative h-[calc(100vh-120px)] flex flex-col bg-background">
+      {/* History Sidebar */}
+      {showHistory && (
+        <div className="absolute left-0 top-0 bottom-0 w-80 bg-background border-r z-10 flex flex-col">
+          <div className="p-4 border-b flex items-center justify-between">
+            <h3 className="font-semibold">Chat History</h3>
+            <Button size="sm" variant="ghost" onClick={() => setShowHistory(false)}>
+              ✕
+            </Button>
+          </div>
+          
+          <ScrollArea className="flex-1 p-4">
+            <div className="space-y-2">
+              {conversations.map((conv) => (
                 <div
                   key={conv.id}
-                  className={`p-3 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors flex items-center justify-between group ${
+                  className={`p-3 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors group ${
                     activeConversationId === conv.id ? 'bg-muted' : ''
                   }`}
-                  onClick={() => setActiveConversationId(conv.id)}
+                  onClick={() => {
+                    setActiveConversationId(conv.id);
+                    setShowHistory(false);
+                  }}
                 >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{conv.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(conv.created_at).toLocaleDateString()}
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{conv.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(conv.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="opacity-0 group-hover:opacity-100 h-8 w-8 p-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          ⋮
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => duplicateConversation(conv.id)}>
+                          <Copy className="h-4 w-4 mr-2" />
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => deleteConversation(conv.id)}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col items-center">
+        {messages.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 mx-auto bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center">
+                <Sparkles className="h-8 w-8 text-primary" />
+              </div>
+              <h2 className="text-2xl font-medium">Hello! How can I help you today?</h2>
+              <p className="text-muted-foreground">Ask me anything - this chat is completely free!</p>
+            </div>
+          </div>
+        ) : (
+          <ScrollArea className="flex-1 w-full">
+            <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+              {messages.map((message) => (
+                <div key={message.id} className="flex gap-4">
+                  <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+                    message.role === 'user' ? 'bg-primary/10' : 'bg-muted'
+                  }`}>
+                    {message.role === 'user' ? '👤' : '🤖'}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-sm font-medium">
+                      {message.role === 'user' ? 'You' : 'AI Assistant'}
+                    </p>
+                    <p className="text-sm whitespace-pre-wrap leading-relaxed">
+                      {message.content}
                     </p>
                   </div>
-                  
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="opacity-0 group-hover:opacity-100 h-8 w-8 p-0"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => duplicateConversation(conv.id)}>
-                        <Copy className="h-4 w-4 mr-2" />
-                        Duplicate
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => deleteConversation(conv.id)}
-                        className="text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
                 </div>
-              ))
-            )}
-          </div>
-        </ScrollArea>
-      </Card>
+              ))}
+              <div ref={scrollRef} />
+            </div>
+          </ScrollArea>
+        )}
 
-      {/* Chat Area */}
-      <Card className="flex-1 flex flex-col">
-        {activeConversationId ? (
-          <>
-            <ScrollArea className="flex-1 p-6">
-              <div className="space-y-4 max-w-3xl mx-auto">
-                {messages.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
-                    <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p>Start a conversation with AI</p>
-                    <p className="text-sm mt-2">This chat is completely free!</p>
-                  </div>
-                ) : (
-                  messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`flex ${
-                        message.role === 'user' ? 'justify-end' : 'justify-start'
-                      }`}
-                    >
-                      <div
-                        className={`max-w-[80%] rounded-2xl px-4 py-3 ${
-                          message.role === 'user'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted'
-                        }`}
-                      >
-                        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-                <div ref={scrollRef} />
-              </div>
-            </ScrollArea>
+        {/* Input Area - Gemini Style */}
+        <div className="w-full border-t bg-background">
+          <div className="max-w-3xl mx-auto px-6 py-6">
+            <div className="relative bg-muted/30 rounded-full border border-border/50 hover:border-border transition-colors">
+              <div className="flex items-center gap-2 px-4 py-3">
+                {/* Plus Button */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full h-9 w-9 p-0"
+                  onClick={createNewConversation}
+                >
+                  <Plus className="h-5 w-5" />
+                </Button>
 
-            <div className="p-4 border-t">
-              <div className="max-w-3xl mx-auto flex gap-2">
+                {/* Tools/History Button */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full gap-2 h-9"
+                  onClick={() => setShowHistory(!showHistory)}
+                >
+                  <History className="h-4 w-4" />
+                  <span className="text-sm">History</span>
+                </Button>
+
+                {/* Input */}
                 <Input
+                  ref={inputRef}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && sendMessage()}
-                  placeholder="Type your message..."
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      sendMessage();
+                    }
+                  }}
+                  placeholder="Ask Gemini"
                   disabled={isLoading}
-                  className="flex-1"
+                  className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base"
                 />
-                <Button onClick={sendMessage} disabled={isLoading || !input.trim()}>
+
+                {/* Model Selector */}
+                <Select value={model} onValueChange={setModel}>
+                  <SelectTrigger className="w-32 h-9 border-0 bg-transparent focus:ring-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="2.5 Flash">2.5 Flash</SelectItem>
+                    <SelectItem value="2.5 Pro">2.5 Pro</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* Send/Mic Button */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full h-9 w-9 p-0"
+                  onClick={sendMessage}
+                  disabled={isLoading || !input.trim()}
+                >
                   {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
-                    <Send className="h-4 w-4" />
+                    <Mic className="h-5 w-5" />
                   )}
                 </Button>
               </div>
             </div>
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            <div className="text-center">
-              <MessageSquare className="h-16 w-16 mx-auto mb-4 opacity-50" />
-              <p className="text-lg mb-2">No conversation selected</p>
-              <Button onClick={createNewConversation}>
-                <Plus className="h-4 w-4 mr-2" />
-                Start New Chat
-              </Button>
-            </div>
+            
+            <p className="text-xs text-center text-muted-foreground mt-3">
+              AI can make mistakes. Verify important information.
+            </p>
           </div>
-        )}
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
