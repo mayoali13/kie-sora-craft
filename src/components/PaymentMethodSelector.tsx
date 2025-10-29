@@ -42,10 +42,49 @@ export function PaymentMethodSelector({ planId, planName, amount, onSuccess }: P
     }
   });
 
-  const createTransactionMutation = useMutation({
+  const processPaymentMutation = useMutation({
     mutationFn: async ({ receiptUrl }: { receiptUrl?: string }) => {
       if (!user) throw new Error('User not authenticated');
 
+      // Handle Stripe checkout
+      if (selectedMethod === 'stripe') {
+        const { data, error } = await supabase.functions.invoke('create-stripe-checkout', {
+          body: {
+            planId,
+            planName,
+            amount,
+            currency: 'USD',
+            userId: user.id,
+          },
+        });
+
+        if (error) throw error;
+        if (data?.url) {
+          window.location.href = data.url;
+        }
+        return data;
+      }
+
+      // Handle PayPal checkout
+      if (selectedMethod === 'paypal') {
+        const { data, error } = await supabase.functions.invoke('create-paypal-order', {
+          body: {
+            planId,
+            planName,
+            amount,
+            currency: 'USD',
+            userId: user.id,
+          },
+        });
+
+        if (error) throw error;
+        if (data?.url) {
+          window.location.href = data.url;
+        }
+        return data;
+      }
+
+      // Handle offline payment
       const { data, error } = await supabase
         .from('payment_transactions')
         .insert({
@@ -64,9 +103,11 @@ export function PaymentMethodSelector({ planId, planName, amount, onSuccess }: P
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      toast.success('Payment submitted successfully! Awaiting verification.');
-      onSuccess?.();
+    onSuccess: (data) => {
+      if (selectedMethod === 'offline') {
+        toast.success('Payment submitted successfully! Awaiting verification.');
+        onSuccess?.();
+      }
     },
     onError: (error: any) => {
       toast.error(`Payment failed: ${error.message}`);
@@ -114,7 +155,7 @@ export function PaymentMethodSelector({ planId, planName, amount, onSuccess }: P
       if (!receiptUrl) return;
     }
 
-    createTransactionMutation.mutate({ receiptUrl });
+    processPaymentMutation.mutate({ receiptUrl });
   };
 
   if (isLoading) {
@@ -195,10 +236,10 @@ export function PaymentMethodSelector({ planId, planName, amount, onSuccess }: P
 
         <Button
           onClick={handleSubmit}
-          disabled={createTransactionMutation.isPending || uploading || (selectedMethod === 'offline' && !receiptFile)}
+          disabled={processPaymentMutation.isPending || uploading || (selectedMethod === 'offline' && !receiptFile)}
           className="w-full"
         >
-          {createTransactionMutation.isPending || uploading ? (
+          {processPaymentMutation.isPending || uploading ? (
             <Loader2 className="h-4 w-4 animate-spin mr-2" />
           ) : (
             <CreditCard className="h-4 w-4 mr-2" />
