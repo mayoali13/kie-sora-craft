@@ -38,11 +38,11 @@ All colors MUST be HSL.
     --ring: 221 83% 53%;
 
     --sidebar: 0 0% 100%;
-    --sidebar-foreground: 220 9% 20%;
+    --sidebar-foreground: 220 9% 5%;
     --sidebar-primary: 221 83% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 14% 96%;
-    --sidebar-accent-foreground: 220 9% 20%;
+    --sidebar-accent-foreground: 220 9% 5%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 221 83% 53%;
 
