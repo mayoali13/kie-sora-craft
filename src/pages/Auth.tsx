@@ -30,7 +30,7 @@ export default function Auth() {
 
   useEffect(() => {
     if (user) {
-      navigate('/videos');
+      navigate('/dashboard');
     }
   }, [user, navigate]);
 
@@ -66,7 +66,7 @@ export default function Auth() {
           description: 'Welcome to MayoGen.',
         });
       }
-      navigate('/videos');
+      navigate('/dashboard');
     } catch (error: any) {
       console.error('Auth error:', error);
       toast({

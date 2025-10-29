@@ -51,7 +51,7 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
   }
 
   if (requireAdmin && !isAdmin) {
-    return <Navigate to="/videos" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;

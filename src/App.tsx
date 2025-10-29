@@ -5,12 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { DashboardLayout } from "@/components/DashboardLayout";
+import DashboardWithTabs from "./pages/DashboardWithTabs";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import ChatPage from "./pages/ChatPage";
-import ProjectsPage from "./pages/ProjectsPage";
 import Admin from "./pages/Admin";
 import AdminPlans from "./pages/AdminPlans";
 import AdminUsers from "./pages/AdminUsers";
@@ -34,19 +31,20 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/pricing" element={<Pricing />} />
             
-            {/* Redirect old dashboard route */}
-            <Route path="/dashboard" element={<Navigate to="/videos" replace />} />
+            {/* Main dashboard with tabs */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardWithTabs />
+                </ProtectedRoute>
+              }
+            />
             
-            {/* New dashboard layout with sidebar */}
-            <Route element={
-              <ProtectedRoute>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }>
-              <Route path="/videos" element={<Dashboard />} />
-              <Route path="/chat" element={<ChatPage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-            </Route>
+            {/* Redirect old routes */}
+            <Route path="/videos" element={<Navigate to="/dashboard?tab=videos" replace />} />
+            <Route path="/chat" element={<Navigate to="/dashboard?tab=chat" replace />} />
+            <Route path="/projects" element={<Navigate to="/dashboard?tab=projects" replace />} />
             <Route
               path="/admin"
               element={

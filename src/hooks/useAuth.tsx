@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password,
     });
     if (!error) {
-      navigate('/videos');
+      navigate('/dashboard');
     }
     return { error };
   };
