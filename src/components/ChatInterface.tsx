@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, Menu, PenSquare, Settings } from 'lucide-react';
+import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, Menu, PenSquare, Settings, Search, Gem } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Sidebar,
@@ -340,6 +340,25 @@ export function ChatInterface() {
             <div className="max-w-3xl mx-auto px-6 py-6">
               <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
                 <div className="flex items-center gap-2 px-4 py-3">
+                  {/* Plus Icon */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-full h-10 w-10 p-0 hover:bg-muted"
+                  >
+                    <Plus className="h-5 w-5" />
+                  </Button>
+
+                  {/* Tools Button */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-full h-10 gap-2 px-3 hover:bg-muted"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span className="text-sm">Tools</span>
+                  </Button>
+
                   {/* Input */}
                   <Input
                     ref={inputRef}
@@ -414,32 +433,48 @@ function ChatSidebar({
 
   return (
     <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-72'} collapsible="icon">
-      <SidebarContent className="bg-background border-r">
-        {/* Top Section with Toggle */}
-        <div className="p-3 space-y-2 border-b">
-          <div className="flex items-center justify-between mb-2">
+      <SidebarContent className="bg-muted/10 border-r">
+        {/* Top Section with Search and Toggle */}
+        <div className="p-3 border-b">
+          <div className="flex items-center justify-between mb-4">
             <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
               <Menu className="h-5 w-5" />
             </SidebarTrigger>
-            <span className="text-sm font-medium">Gemini</span>
-            <div className="w-10" /> {/* Spacer for alignment */}
+            <Button variant="ghost" size="sm" className="h-10 w-10 rounded-lg hover:bg-muted p-0">
+              <Search className="h-5 w-5" />
+            </Button>
+          </div>
+
+          <div className="text-center mb-4">
+            <h2 className="text-xl font-normal">Gemini</h2>
           </div>
 
           <Button
             variant="ghost"
-            className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted"
+            className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted mb-2"
             onClick={onNewChat}
           >
-            <PenSquare className="h-5 w-5" />
-            <span className="font-normal">New chat</span>
+            <PenSquare className="h-5 w-5 text-muted-foreground" />
+            <span className="font-normal text-muted-foreground">New chat</span>
+          </Button>
+
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted"
+          >
+            <Gem className="h-5 w-5 text-muted-foreground" />
+            <span className="font-normal text-muted-foreground">Explore Gems</span>
           </Button>
         </div>
 
-        {/* Conversation History */}
+        {/* Conversation History with "Recent" Label */}
         <SidebarGroup className="flex-1">
           <SidebarGroupContent>
-            <ScrollArea className="h-[calc(100vh-200px)]">
-              <SidebarMenu className="px-2 py-2">
+            <div className="px-4 py-2">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Recent</p>
+            </div>
+            <ScrollArea className="h-[calc(100vh-380px)]">
+              <SidebarMenu className="px-2 py-1">
                 {conversations.map((conv) => (
                   <SidebarMenuItem key={conv.id}>
                     <div
@@ -451,10 +486,10 @@ function ChatSidebar({
                     >
                       <SidebarMenuButton
                         onClick={() => onSelectConversation(conv.id)}
-                        className="w-full justify-start p-3 h-auto"
+                        className="w-full justify-start px-3 py-3 h-auto"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-normal truncate">
+                          <p className="text-sm font-normal truncate text-foreground/90">
                             {conv.title}
                           </p>
                         </div>
@@ -501,8 +536,8 @@ function ChatSidebar({
             variant="ghost"
             className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted"
           >
-            <Settings className="h-5 w-5" />
-            <span className="font-normal">Settings & help</span>
+            <Settings className="h-5 w-5 text-muted-foreground" />
+            <span className="font-normal text-muted-foreground">Settings & help</span>
           </Button>
         </div>
       </SidebarContent>
