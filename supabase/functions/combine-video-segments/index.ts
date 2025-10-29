@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,7 +31,16 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { taskId, videoUrls, projectName: customProjectName } = await req.json();
+    // Validate request body
+    const requestSchema = z.object({
+      taskId: z.string().uuid().optional(),
+      videoUrls: z.array(z.string().url()).min(2).optional(),
+      projectName: z.string().max(255).optional()
+    }).refine(data => data.taskId || data.videoUrls, {
+      message: 'Either taskId or videoUrls must be provided'
+    });
+
+    const { taskId, videoUrls, projectName: customProjectName } = requestSchema.parse(await req.json());
     
     let segmentUrls: string[];
     let userId = user.id;
@@ -91,7 +101,7 @@ serve(async (req) => {
     if (!mergeResponse.ok) {
       const errorText = await mergeResponse.text();
       console.error('fal.ai merge error:', errorText);
-      throw new Error(`Video merge failed: ${errorText}`);
+      throw new Error('Video merging service is temporarily unavailable. Please try again.');
     }
     
     const mergeResult = await mergeResponse.json();

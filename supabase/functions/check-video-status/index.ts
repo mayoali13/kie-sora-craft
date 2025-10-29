@@ -65,7 +65,7 @@ serve(async (req) => {
     if (!response.ok) {
       const errorText = await response.text();
       console.error('KIE.ai API error:', response.status, errorText);
-      throw new Error(`Failed to check status: ${response.status}`);
+      throw new Error('Failed to check video status. Please try again.');
     }
 
     const result = await response.json();

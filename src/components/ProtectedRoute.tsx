@@ -21,15 +21,18 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
 
   const checkAdminStatus = async () => {
     try {
-      const { data } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', user?.id)
-        .eq('role', 'admin')
-        .maybeSingle();
-      setIsAdmin(!!data);
+      // Use server-side verification for admin status
+      const { data, error } = await supabase.functions.invoke('verify-admin');
+      
+      if (error) {
+        console.error('Error checking admin:', error);
+        setIsAdmin(false);
+      } else {
+        setIsAdmin(data?.isAdmin || false);
+      }
     } catch (error) {
       console.error('Error checking admin:', error);
+      setIsAdmin(false);
     } finally {
       setCheckingAdmin(false);
     }

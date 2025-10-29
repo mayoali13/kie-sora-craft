@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,10 +36,24 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { generation_type, prompt, source_image_url, aspect_ratio, n_frames, remove_watermark, project_name, is_long_video, target_duration } = await req.json();
+    // Validate request body with Zod
+    const requestSchema = z.object({
+      generation_type: z.enum(['text', 'image']).default('text'),
+      prompt: z.string().min(1).max(5000).trim().optional(),
+      source_image_url: z.string().url().optional(),
+      aspect_ratio: z.enum(['landscape', 'portrait', 'square']).default('landscape'),
+      n_frames: z.string().regex(/^\d+$/).default('10'),
+      remove_watermark: z.boolean().default(true),
+      project_name: z.string().max(255).default('Untitled Project'),
+      is_long_video: z.boolean().default(false),
+      target_duration: z.number().positive().optional()
+    });
 
-    if (generation_type === 'text' && (!prompt || prompt.length > 5000)) {
-      throw new Error('Invalid prompt');
+    const validatedBody = requestSchema.parse(await req.json());
+    const { generation_type, prompt, source_image_url, aspect_ratio, n_frames, remove_watermark, project_name, is_long_video, target_duration } = validatedBody;
+
+    if (generation_type === 'text' && !prompt) {
+      throw new Error('Prompt is required for text-to-video generation');
     }
 
     if (generation_type === 'image' && !source_image_url) {
@@ -91,6 +106,9 @@ serve(async (req) => {
     };
 
     if (generation_type === 'image') {
+      if (!source_image_url) {
+        throw new Error('Image URL is required for image-to-video generation');
+      }
       // Get public URL for image
       const { data: urlData } = supabaseClient.storage
         .from('video-source-images')
@@ -131,7 +149,7 @@ serve(async (req) => {
         await supabaseClient.rpc('add_coins', { user_id_param: user.id, amount: 1 });
         console.log('Coin refunded due to API error');
         
-        throw new Error(`KIE.ai API error: ${errorText || 'HTTP ' + response.status}`);
+        throw new Error('Video generation service is temporarily unavailable. Please try again.');
       }
 
       const result = await response.json();
