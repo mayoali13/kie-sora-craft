@@ -9,12 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2, FolderOpen, Play } from 'lucide-react';
+import { Video, LogOut, Loader2, Download, Coins, ImageIcon, Type, Sparkles, Crown, Shield, AlertCircle, CheckCircle2, Link2, FolderOpen, Play, MessageSquare } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ProjectView } from '@/components/ProjectView';
+import { ChatAssistant } from '@/components/ChatAssistant';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +25,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 
 interface GenerationTask {
@@ -83,6 +90,9 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<any[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [showNoCoinDialog, setShowNoCoinDialog] = useState(false);
+  
+  // Chat assistant
+  const [showChatDialog, setShowChatDialog] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -525,6 +535,15 @@ export default function Dashboard() {
           <div className="flex h-14 items-center justify-between">
             <h1 className="text-lg font-medium">Video Generator</h1>
             <div className="flex items-center gap-3">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setShowChatDialog(true)}
+                className="gap-2"
+              >
+                <MessageSquare className="h-4 w-4" />
+                AI Assistant
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => navigate('/pricing')}>
                 Pricing
               </Button>
@@ -1161,6 +1180,24 @@ export default function Dashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={showChatDialog} onOpenChange={setShowChatDialog}>
+        <DialogContent className="max-w-2xl h-[600px] p-0">
+          <DialogHeader className="sr-only">
+            <DialogTitle>AI Video Assistant</DialogTitle>
+          </DialogHeader>
+          <ChatAssistant 
+            onApplyPrompt={(prompt) => {
+              setPrompt(prompt);
+              setShowChatDialog(false);
+              toast({
+                title: 'Prompt Applied',
+                description: 'The AI-generated prompt has been added to your video generation.',
+              });
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
