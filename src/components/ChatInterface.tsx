@@ -300,7 +300,7 @@ export function ChatInterface() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex w-full h-full">
+      <div className="flex w-full h-screen overflow-hidden">
         {/* History Sidebar with Toggle */}
         <ChatSidebar
           conversations={conversations}
@@ -312,7 +312,7 @@ export function ChatInterface() {
         />
 
         {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col bg-background w-full">
+        <div className="flex-1 flex flex-col bg-background w-full h-full overflow-hidden">
           {/* Top Bar with Menu Toggle - Mobile */}
           <div className="w-full border-b bg-background flex-shrink-0 z-10 md:hidden">
             <div className="flex items-center justify-between px-4 py-3">
@@ -325,7 +325,7 @@ export function ChatInterface() {
           </div>
 
           {messages.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center w-full overflow-y-auto px-4 min-h-0">
+            <div className="flex-1 flex items-center justify-center w-full px-4">
               <div className="text-center space-y-6 md:space-y-8 max-w-2xl">
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal text-primary capitalize">
                   Hello, {userName}
@@ -334,7 +334,7 @@ export function ChatInterface() {
             </div>
           ) : (
             <div className="flex-1 w-full overflow-y-auto min-h-0">
-              <div className="max-w-3xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6 md:space-y-8 pb-4">
+              <div className="max-w-3xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6 md:space-y-8">
                 {messages.map((message) => (
                   <div key={message.id} className="flex gap-2 sm:gap-3 md:gap-4">
                     <div className={`flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-sm sm:text-base md:text-lg ${
