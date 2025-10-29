@@ -4,6 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { useState } from 'react';
+import { PaymentMethodSelector } from '@/components/PaymentMethodSelector';
+import { useAuth } from '@/hooks/useAuth';
 
 interface PricingPlan {
   id: string;
@@ -15,6 +25,9 @@ interface PricingPlan {
 }
 
 export default function Pricing() {
+  const { user } = useAuth();
+  const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
+  
   const { data: plans = [], isLoading } = useQuery({
     queryKey: ['pricing-plans'],
     queryFn: async () => {
@@ -88,17 +101,18 @@ export default function Pricing() {
                     ))}
                   </ul>
                   <Button
-                    asChild
                     className="w-full"
                     size="lg"
+                    onClick={() => {
+                      if (user) {
+                        setSelectedPlan(plan);
+                      } else {
+                        // Redirect to auth if not logged in
+                        window.location.href = '/auth';
+                      }
+                    }}
                   >
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Contact Sales
-                    </a>
+                    {user ? 'Choose Plan' : 'Sign Up to Continue'}
                   </Button>
                 </CardContent>
               </Card>
@@ -127,6 +141,26 @@ export default function Pricing() {
           )}
         </div>
       </section>
+
+      {/* Payment Dialog */}
+      <Dialog open={!!selectedPlan} onOpenChange={() => setSelectedPlan(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Complete Your Purchase</DialogTitle>
+            <DialogDescription>
+              Select your preferred payment method to continue
+            </DialogDescription>
+          </DialogHeader>
+          {selectedPlan && (
+            <PaymentMethodSelector
+              planId={selectedPlan.id}
+              planName={selectedPlan.name}
+              amount={selectedPlan.price}
+              onSuccess={() => setSelectedPlan(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

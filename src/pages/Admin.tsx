@@ -65,7 +65,7 @@ export default function Admin() {
               <div className="p-8">
                 <h1 className="text-4xl font-bold mb-4">Admin Dashboard</h1>
                 <p className="text-muted-foreground">
-                  Welcome to the admin panel. Use the sidebar to manage pricing plans.
+                  Welcome to the admin panel. Use the sidebar to manage the application.
                 </p>
               </div>
             ) : (

@@ -11,6 +11,8 @@ import Dashboard from "./pages/Dashboard";
 import Admin from "./pages/Admin";
 import AdminPlans from "./pages/AdminPlans";
 import AdminUsers from "./pages/AdminUsers";
+import AdminPayments from "./pages/AdminPayments";
+import AdminPendingPayments from "./pages/AdminPendingPayments";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
@@ -56,6 +58,22 @@ const App = () => (
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminUsers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/payments"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminPayments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/payments/pending"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminPendingPayments />
                 </ProtectedRoute>
               }
             />
