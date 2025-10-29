@@ -13,10 +13,11 @@ interface MessageContentProps {
 
 export function MessageContent({ content }: MessageContentProps) {
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        code({ node, className, children, ...props }: any) {
+    <div className="markdown-content">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code({ node, className, children, ...props }: any) {
           const match = /language-(\w+)/.exec(className || '');
           const language = match ? match[1] : '';
           const codeString = String(children).replace(/\n$/, '');
@@ -77,10 +78,17 @@ export function MessageContent({ content }: MessageContentProps) {
             </a>
           );
         },
+        strong({ children }) {
+          return <strong className="font-bold">{children}</strong>;
+        },
+        em({ children }) {
+          return <em className="italic">{children}</em>;
+        },
       }}
-    >
-      {content}
-    </ReactMarkdown>
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
   );
 }
 
