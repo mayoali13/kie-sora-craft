@@ -28,7 +28,7 @@ export default function Admin() {
         .single();
 
       if (error || !data) {
-        navigate('/dashboard');
+        navigate('/videos');
         return;
       }
 

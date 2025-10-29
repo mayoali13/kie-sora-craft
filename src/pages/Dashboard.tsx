@@ -477,79 +477,17 @@ export default function Dashboard() {
   // If viewing a specific project, show ProjectView
   if (selectedProjectId) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-        <nav className="border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="flex h-14 items-center justify-between">
-              <h1 className="text-lg font-medium">Video Generator</h1>
-              <div className="flex items-center gap-3">
-                <Button variant="ghost" size="sm" onClick={() => navigate('/pricing')}>
-                  Pricing
-                </Button>
-                {isAdmin && (
-                  <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
-                    <Shield className="h-4 w-4" />
-                  </Button>
-                )}
-                <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5">
-                  <Coins className="h-4 w-4 text-primary" />
-                  <span className="text-sm font-medium">{coins}</span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleSignOut}
-                  className="rounded-full h-8 w-8 p-0"
-                >
-                  <LogOut className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </nav>
-        <main className="mx-auto max-w-7xl px-6 py-12">
-          <ProjectView 
-            projectId={selectedProjectId} 
-            onBack={() => setSelectedProjectId(null)} 
-          />
-        </main>
+      <div className="mx-auto max-w-7xl px-6 py-12">
+        <ProjectView 
+          projectId={selectedProjectId} 
+          onBack={() => setSelectedProjectId(null)} 
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      {/* Minimal Top Bar */}
-      <nav className="border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="flex h-14 items-center justify-between">
-            <h1 className="text-lg font-medium">Video Generator</h1>
-            <div className="flex items-center gap-3">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/pricing')}>
-                Pricing
-              </Button>
-              {isAdmin && (
-                <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
-                  <Shield className="h-4 w-4" />
-                </Button>
-              )}
-              <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5">
-                <Coins className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">{coins}</span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleSignOut}
-                className="rounded-full h-8 w-8 p-0"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
+    <div>
       {/* Main Content - Veo 3 Style */}
       <main className="mx-auto max-w-5xl px-6 py-12">
         <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'generate' | 'projects' | 'history' | 'combined')} className="w-full">
