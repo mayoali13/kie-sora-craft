@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
-import { Send, Video, Sparkles, Plus } from 'lucide-react';
+import { Send, Video, Sparkles, Plus, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
-import { VideoCreationDialog } from './VideoCreationDialog';
+import { useAuth } from '@/hooks/useAuth';
 
 interface Message {
   id: string;
@@ -24,12 +25,13 @@ interface GeminiChatProps {
 }
 
 export function GeminiChat(props: GeminiChatProps = {}) {
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showVideoDialog, setShowVideoDialog] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -232,6 +234,11 @@ export function GeminiChat(props: GeminiChatProps = {}) {
     }
   };
 
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/auth');
+  };
+
   return (
     <div className="flex h-screen bg-background">
       {/* Sidebar */}
@@ -270,10 +277,15 @@ export function GeminiChat(props: GeminiChatProps = {}) {
             <Sparkles className="h-5 w-5 text-primary" />
             <h1 className="text-lg font-semibold">AI Assistant</h1>
           </div>
-          <Button onClick={() => setShowVideoDialog(true)} className="gap-2">
-            <Video className="h-4 w-4" />
-            Create Video
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button onClick={() => navigate('/create-video')} className="gap-2">
+              <Video className="h-4 w-4" />
+              Create Video
+            </Button>
+            <Button onClick={handleSignOut} variant="ghost" size="sm">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Messages */}
@@ -340,9 +352,6 @@ export function GeminiChat(props: GeminiChatProps = {}) {
           </div>
         </div>
       </div>
-
-      {/* Video Creation Dialog */}
-      <VideoCreationDialog open={showVideoDialog} onOpenChange={setShowVideoDialog} />
     </div>
   );
 }
