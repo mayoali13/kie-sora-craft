@@ -301,99 +301,97 @@ export function ChatInterface() {
 
         {/* Main Chat Area */}
         <div className="flex-1 flex flex-col items-center relative bg-background w-full">
-          <div className="flex-1 w-full flex flex-col">
-            {messages.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center w-full">
-                <div className="text-center space-y-8 max-w-2xl px-6">
-                  <h1 className="text-5xl font-normal text-primary capitalize">
-                    Hello, {userName}
-                  </h1>
-                </div>
+          {messages.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center w-full">
+              <div className="text-center space-y-8 max-w-2xl px-6">
+                <h1 className="text-5xl font-normal text-primary capitalize">
+                  Hello, {userName}
+                </h1>
               </div>
-            ) : (
-              <ScrollArea className="flex-1 w-full">
-                <div className="max-w-3xl mx-auto px-6 py-8 space-y-8">
-                  {messages.map((message) => (
-                    <div key={message.id} className="flex gap-4">
-                      <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-lg ${
-                        message.role === 'user' 
-                          ? 'bg-primary/10' 
-                          : 'bg-gradient-to-br from-blue-500 to-purple-600'
-                      }`}>
-                        {message.role === 'user' ? '👤' : (
-                          <span className="text-white font-semibold text-sm">G</span>
-                        )}
-                      </div>
-                      <div className="flex-1 space-y-2 pt-1">
-                        <div className="text-base leading-relaxed prose prose-sm max-w-none dark:prose-invert">
-                          <MessageContent content={message.content} />
-                        </div>
+            </div>
+          ) : (
+            <ScrollArea className="flex-1 w-full pb-40">
+              <div className="max-w-3xl mx-auto px-6 py-8 space-y-8">
+                {messages.map((message) => (
+                  <div key={message.id} className="flex gap-4">
+                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-lg ${
+                      message.role === 'user' 
+                        ? 'bg-primary/10' 
+                        : 'bg-gradient-to-br from-blue-500 to-purple-600'
+                    }`}>
+                      {message.role === 'user' ? '👤' : (
+                        <span className="text-white font-semibold text-sm">G</span>
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-2 pt-1">
+                      <div className="text-base leading-relaxed prose prose-sm max-w-none dark:prose-invert">
+                        <MessageContent content={message.content} />
                       </div>
                     </div>
-                  ))}
-                  <div ref={scrollRef} />
-                </div>
-              </ScrollArea>
-            )}
-
-            {/* Input Area - Inside Chat */}
-            <div className="w-full border-t bg-background">
-              <div className="max-w-3xl mx-auto px-6 py-6">
-                <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
-                  <div className="flex items-center gap-2 px-4 py-3">
-                    {/* Sidebar Toggle */}
-                    <SidebarTrigger className="rounded-full h-10 w-10 p-0 hover:bg-muted">
-                      <Menu className="h-5 w-5" />
-                    </SidebarTrigger>
-
-                    {/* Input */}
-                    <Input
-                      ref={inputRef}
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyPress={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          sendMessage();
-                        }
-                      }}
-                      placeholder="Ask Gemini"
-                      disabled={isLoading}
-                      className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base h-12 placeholder:text-muted-foreground/60"
-                    />
-
-                    {/* Model Selector */}
-                    <Select value={model} onValueChange={setModel}>
-                      <SelectTrigger className="w-32 h-10 border-0 bg-transparent focus:ring-0 hover:bg-muted rounded-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="2.5 Flash">2.5 Flash</SelectItem>
-                        <SelectItem value="2.5 Pro">2.5 Pro</SelectItem>
-                      </SelectContent>
-                    </Select>
-
-                    {/* Send/Mic Button */}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="rounded-full h-10 w-10 p-0 hover:bg-muted"
-                      onClick={sendMessage}
-                      disabled={isLoading || !input.trim()}
-                    >
-                      {isLoading ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                      ) : (
-                        <Mic className="h-5 w-5" />
-                      )}
-                    </Button>
                   </div>
-                </div>
-
-                <p className="text-xs text-center text-muted-foreground/60 mt-3">
-                  Gemini can make mistakes, so double-check it
-                </p>
+                ))}
+                <div ref={scrollRef} />
               </div>
+            </ScrollArea>
+          )}
+
+          {/* Input Area - Fixed at Bottom */}
+          <div className="fixed bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
+            <div className="max-w-3xl mx-auto px-6 py-6">
+              <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
+                <div className="flex items-center gap-2 px-4 py-3">
+                  {/* Sidebar Toggle */}
+                  <SidebarTrigger className="rounded-full h-10 w-10 p-0 hover:bg-muted">
+                    <Menu className="h-5 w-5" />
+                  </SidebarTrigger>
+
+                  {/* Input */}
+                  <Input
+                    ref={inputRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                      }
+                    }}
+                    placeholder="Ask Gemini"
+                    disabled={isLoading}
+                    className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base h-12 placeholder:text-muted-foreground/60"
+                  />
+
+                  {/* Model Selector */}
+                  <Select value={model} onValueChange={setModel}>
+                    <SelectTrigger className="w-32 h-10 border-0 bg-transparent focus:ring-0 hover:bg-muted rounded-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2.5 Flash">2.5 Flash</SelectItem>
+                      <SelectItem value="2.5 Pro">2.5 Pro</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  {/* Send/Mic Button */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-full h-10 w-10 p-0 hover:bg-muted"
+                    onClick={sendMessage}
+                    disabled={isLoading || !input.trim()}
+                  >
+                    {isLoading ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <Mic className="h-5 w-5" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <p className="text-xs text-center text-muted-foreground/60 mt-3">
+                Gemini can make mistakes, so double-check it
+              </p>
             </div>
           </div>
         </div>
