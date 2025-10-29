@@ -70,6 +70,7 @@ export default function AdminPayments() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['active-payment-settings'] });
       toast.success('Payment settings updated successfully');
     },
     onError: (error: any) => {
