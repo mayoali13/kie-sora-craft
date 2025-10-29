@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check } from 'lucide-react';
+import { Check, Video } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Dialog,
@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { PaymentMethodSelector } from '@/components/PaymentMethodSelector';
 import { useAuth } from '@/hooks/useAuth';
+import { Badge } from '@/components/ui/badge';
 
 interface PricingPlan {
   id: string;
@@ -22,6 +23,7 @@ interface PricingPlan {
   currency: string;
   features: string[];
   display_order: number;
+  supports_long_video: boolean;
 }
 
 export default function Pricing() {
@@ -92,6 +94,12 @@ export default function Pricing() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1 flex flex-col">
+                  {plan.supports_long_video && (
+                    <Badge variant="secondary" className="mb-4 w-fit">
+                      <Video className="h-3 w-3 mr-1" />
+                      Long Videos Supported
+                    </Badge>
+                  )}
                   <ul className="space-y-3 mb-8 flex-1">
                     {plan.features.map((feature, idx) => (
                       <li key={idx} className="flex items-start gap-2">

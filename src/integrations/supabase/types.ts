@@ -190,6 +190,7 @@ export type Database = {
           is_active: boolean
           name: string
           price: number
+          supports_long_video: boolean
           updated_at: string
         }
         Insert: {
@@ -201,6 +202,7 @@ export type Database = {
           is_active?: boolean
           name: string
           price: number
+          supports_long_video?: boolean
           updated_at?: string
         }
         Update: {
@@ -212,6 +214,7 @@ export type Database = {
           is_active?: boolean
           name?: string
           price?: number
+          supports_long_video?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -224,6 +227,7 @@ export type Database = {
           email: string
           id: string
           plan: string
+          plan_id: string | null
           status: string | null
         }
         Insert: {
@@ -233,6 +237,7 @@ export type Database = {
           email: string
           id: string
           plan?: string
+          plan_id?: string | null
           status?: string | null
         }
         Update: {
@@ -242,9 +247,18 @@ export type Database = {
           email?: string
           id?: string
           plan?: string
+          plan_id?: string | null
           status?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       projects: {
         Row: {
@@ -365,6 +379,10 @@ export type Database = {
       }
       admin_update_user_plan: {
         Args: { new_plan: string; target_user_id: string }
+        Returns: boolean
+      }
+      admin_update_user_plan_id: {
+        Args: { new_plan_id: string; target_user_id: string }
         Returns: boolean
       }
       admin_update_user_status: {

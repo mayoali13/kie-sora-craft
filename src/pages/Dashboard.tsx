@@ -73,6 +73,7 @@ export default function Dashboard() {
   const [coins, setCoins] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<'generate' | 'projects' | 'history' | 'combined'>('generate');
+  const [userSupportsLongVideo, setUserSupportsLongVideo] = useState(false);
   
   // Video selection for combining
   const [selectedVideoIds, setSelectedVideoIds] = useState<string[]>([]);
@@ -114,10 +115,11 @@ export default function Dashboard() {
     try {
       const { data } = await supabase
         .from('profiles')
-        .select('coins')
+        .select('coins, plan_id, pricing_plans(supports_long_video)')
         .eq('id', user?.id)
         .single();
       setCoins(data?.coins || 0);
+      setUserSupportsLongVideo(data?.pricing_plans?.supports_long_video || false);
     } catch (error) {
       console.error('Error loading coins:', error);
     }
@@ -254,6 +256,16 @@ export default function Dashboard() {
 
     try {
       if (isLongVideo) {
+        if (!userSupportsLongVideo) {
+          toast({
+            title: 'Upgrade Required',
+            description: 'Your current plan does not support long video generation. Please upgrade to a plan with this feature.',
+            variant: 'destructive',
+          });
+          setGenerating(false);
+          return;
+        }
+        
         const { data: segmentData, error: segmentError } = await supabase.functions.invoke('split-prompt-segments', {
           body: {
             prompt: prompt,
@@ -658,6 +670,14 @@ export default function Dashboard() {
                     value={isLongVideo ? 'long' : nFrames} 
                     onValueChange={(val) => {
                       if (val === 'long') {
+                        if (!userSupportsLongVideo) {
+                          toast({
+                            title: 'Upgrade Required',
+                            description: 'Please upgrade your plan to create long videos',
+                            variant: 'destructive',
+                          });
+                          return;
+                        }
                         setIsLongVideo(true);
                         setNFrames('10');
                       } else {
@@ -673,10 +693,11 @@ export default function Dashboard() {
                     <SelectContent>
                       <SelectItem value="5">5 seconds</SelectItem>
                       <SelectItem value="10">10 seconds</SelectItem>
-                      <SelectItem value="long">
+                      <SelectItem value="long" disabled={!userSupportsLongVideo}>
                         <span className="flex items-center gap-2">
                           <Crown className="h-3 w-3" />
                           Long Video (20-60s)
+                          {!userSupportsLongVideo && ' 🔒'}
                         </span>
                       </SelectItem>
                     </SelectContent>

@@ -7,8 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Edit, Trash2, ArrowUp, ArrowDown, Video } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface PricingPlan {
   id: string;
@@ -18,6 +19,7 @@ interface PricingPlan {
   features: string[];
   display_order: number;
   is_active: boolean;
+  supports_long_video: boolean;
 }
 
 export default function AdminPlans() {
@@ -30,6 +32,7 @@ export default function AdminPlans() {
     price: '',
     currency: 'USD',
     features: [''],
+    supports_long_video: false,
   });
 
   const { data: plans = [], isLoading } = useQuery({
@@ -92,7 +95,7 @@ export default function AdminPlans() {
   });
 
   const resetForm = () => {
-    setFormData({ name: '', price: '', currency: 'USD', features: [''] });
+    setFormData({ name: '', price: '', currency: 'USD', features: [''], supports_long_video: false });
     setEditingPlan(null);
   };
 
@@ -106,6 +109,7 @@ export default function AdminPlans() {
       features: formData.features.filter(f => f.trim() !== ''),
       display_order: editingPlan?.display_order ?? plans.length,
       is_active: true,
+      supports_long_video: formData.supports_long_video,
     };
 
     if (editingPlan) {
@@ -122,6 +126,7 @@ export default function AdminPlans() {
       price: plan.price.toString(),
       currency: plan.currency,
       features: plan.features.length > 0 ? plan.features : [''],
+      supports_long_video: plan.supports_long_video,
     });
     setIsDialogOpen(true);
   };
@@ -243,6 +248,16 @@ export default function AdminPlans() {
                   Add Feature
                 </Button>
               </div>
+              <div className="flex items-center space-x-2 p-4 bg-muted/50 rounded-md">
+                <Checkbox 
+                  id="supports_long_video" 
+                  checked={formData.supports_long_video}
+                  onCheckedChange={(checked) => setFormData({ ...formData, supports_long_video: checked as boolean })}
+                />
+                <Label htmlFor="supports_long_video" className="cursor-pointer">
+                  Supports Long Video Generation
+                </Label>
+              </div>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
@@ -281,6 +296,12 @@ export default function AdminPlans() {
                   </li>
                 ))}
               </ul>
+              {plan.supports_long_video && (
+                <Badge variant="secondary" className="mb-4">
+                  <Video className="h-3 w-3 mr-1" />
+                  Long Videos
+                </Badge>
+              )}
               <div className="flex gap-2 mt-4">
                 <Button
                   variant="outline"
