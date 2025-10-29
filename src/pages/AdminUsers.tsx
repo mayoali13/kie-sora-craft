@@ -6,17 +6,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Coins, Crown, Plus, Minus } from 'lucide-react';
+import { Coins, Crown, Plus, Minus, Ban, Trash2, Edit, UserX, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/AdminSidebar';
+import { z } from 'zod';
 
 interface Profile {
   id: string;
   email: string;
   coins: number;
   plan: string;
+  status: string;
   created_at: string;
 }
 
@@ -26,6 +29,8 @@ interface PricingPlan {
   price: number;
 }
 
+const emailSchema = z.string().trim().email({ message: "Invalid email address" }).max(255, { message: "Email must be less than 255 characters" });
+
 export default function AdminUsers() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
@@ -33,6 +38,8 @@ export default function AdminUsers() {
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
   const [coinAmount, setCoinAmount] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -76,6 +83,19 @@ export default function AdminUsers() {
     }
   };
 
+  const validateEmail = (email: string): boolean => {
+    try {
+      emailSchema.parse(email);
+      setEmailError('');
+      return true;
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        setEmailError(error.errors[0].message);
+      }
+      return false;
+    }
+  };
+
   const handleUpdateCoins = async (userId: string, amount: number, operation: 'add' | 'subtract') => {
     try {
       const user = profiles.find(p => p.id === userId);
@@ -85,7 +105,7 @@ export default function AdminUsers() {
         ? user.coins + amount 
         : Math.max(0, user.coins - amount);
 
-      const { data, error } = await supabase.rpc('admin_update_user_coins', {
+      const { error } = await supabase.rpc('admin_update_user_coins', {
         target_user_id: userId,
         new_coins: newCoins,
       });
@@ -101,7 +121,6 @@ export default function AdminUsers() {
       setSelectedUser(null);
       setCoinAmount(0);
     } catch (error: any) {
-      console.error('Error updating coins:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update coins',
@@ -112,7 +131,7 @@ export default function AdminUsers() {
 
   const handleUpdatePlan = async (userId: string, plan: string) => {
     try {
-      const { data, error } = await supabase.rpc('admin_update_user_plan', {
+      const { error } = await supabase.rpc('admin_update_user_plan', {
         target_user_id: userId,
         new_plan: plan,
       });
@@ -128,10 +147,89 @@ export default function AdminUsers() {
       setSelectedUser(null);
       setSelectedPlan('');
     } catch (error: any) {
-      console.error('Error updating plan:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update plan',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleUpdateEmail = async (userId: string, newEmail: string) => {
+    if (!validateEmail(newEmail)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase.rpc('admin_update_user_email', {
+        target_user_id: userId,
+        new_email: newEmail.trim(),
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'Email updated successfully',
+      });
+
+      await loadProfiles();
+      setSelectedUser(null);
+      setEditEmail('');
+      setEmailError('');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update email',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleBanUser = async (userId: string, currentStatus: string) => {
+    const newStatus = currentStatus === 'active' ? 'banned' : 'active';
+    
+    try {
+      const { error } = await supabase.rpc('admin_update_user_status', {
+        target_user_id: userId,
+        new_status: newStatus,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: `User ${newStatus === 'banned' ? 'banned' : 'unbanned'} successfully`,
+      });
+
+      await loadProfiles();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update user status',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    try {
+      const { error } = await supabase.rpc('admin_delete_user', {
+        target_user_id: userId,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'User deleted successfully',
+      });
+
+      await loadProfiles();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete user',
         variant: 'destructive',
       });
     }
@@ -146,7 +244,7 @@ export default function AdminUsers() {
             <div className="mb-8">
               <h1 className="text-3xl font-bold">User Management</h1>
               <p className="text-muted-foreground mt-2">
-                Manage user coins and subscription plans
+                Full control over user accounts, coins, and subscription plans
               </p>
             </div>
 
@@ -159,7 +257,15 @@ export default function AdminUsers() {
                     <CardHeader>
                       <div className="flex items-center justify-between">
                         <div>
-                          <CardTitle className="text-lg">{profile.email}</CardTitle>
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            {profile.email}
+                            {profile.status === 'banned' && (
+                              <Badge variant="destructive" className="flex items-center gap-1">
+                                <UserX className="h-3 w-3" />
+                                Banned
+                              </Badge>
+                            )}
+                          </CardTitle>
                           <CardDescription className="mt-1">
                             Joined {new Date(profile.created_at).toLocaleDateString()}
                           </CardDescription>
@@ -177,7 +283,8 @@ export default function AdminUsers() {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {/* Manage Coins */}
                         <Dialog>
                           <DialogTrigger asChild>
                             <Button
@@ -234,6 +341,7 @@ export default function AdminUsers() {
                           </DialogContent>
                         </Dialog>
 
+                        {/* Change Plan */}
                         <Dialog>
                           <DialogTrigger asChild>
                             <Button
@@ -285,6 +393,130 @@ export default function AdminUsers() {
                             </div>
                           </DialogContent>
                         </Dialog>
+
+                        {/* Edit Email */}
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedUser(profile);
+                                setEditEmail(profile.email);
+                                setEmailError('');
+                              }}
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Email
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Edit Email</DialogTitle>
+                              <DialogDescription>
+                                Update email address for {profile.email}
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4 mt-4">
+                              <div>
+                                <Label htmlFor="edit-email">New Email</Label>
+                                <Input
+                                  id="edit-email"
+                                  type="email"
+                                  value={editEmail}
+                                  onChange={(e) => {
+                                    setEditEmail(e.target.value);
+                                    validateEmail(e.target.value);
+                                  }}
+                                  placeholder="Enter new email"
+                                />
+                                {emailError && (
+                                  <p className="text-sm text-destructive mt-1">{emailError}</p>
+                                )}
+                              </div>
+                              <Button
+                                onClick={() => handleUpdateEmail(profile.id, editEmail)}
+                                className="w-full"
+                                disabled={!editEmail || editEmail === profile.email || !!emailError}
+                              >
+                                Update Email
+                              </Button>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+
+                        {/* Ban/Unban User */}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant={profile.status === 'banned' ? 'default' : 'destructive'}
+                              size="sm"
+                            >
+                              {profile.status === 'banned' ? (
+                                <>
+                                  <UserCheck className="h-4 w-4 mr-2" />
+                                  Unban
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="h-4 w-4 mr-2" />
+                                  Ban
+                                </>
+                              )}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>
+                                {profile.status === 'banned' ? 'Unban User?' : 'Ban User?'}
+                              </AlertDialogTitle>
+                              <AlertDialogDescription>
+                                {profile.status === 'banned' 
+                                  ? `This will restore access for ${profile.email}.`
+                                  : `This will prevent ${profile.email} from accessing the platform.`
+                                }
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleBanUser(profile.id, profile.status)}
+                              >
+                                Confirm
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+
+                        {/* Delete User */}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete User?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will permanently delete {profile.email} and all associated data. This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDeleteUser(profile.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete Permanently
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </CardContent>
                   </Card>

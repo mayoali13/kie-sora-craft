@@ -138,6 +138,7 @@ export type Database = {
           email: string
           id: string
           plan: string
+          status: string | null
         }
         Insert: {
           coins?: number
@@ -146,6 +147,7 @@ export type Database = {
           email: string
           id: string
           plan?: string
+          status?: string | null
         }
         Update: {
           coins?: number
@@ -154,6 +156,7 @@ export type Database = {
           email?: string
           id?: string
           plan?: string
+          status?: string | null
         }
         Relationships: []
       }
@@ -265,12 +268,21 @@ export type Database = {
         Args: { amount: number; user_id_param: string }
         Returns: boolean
       }
+      admin_delete_user: { Args: { target_user_id: string }; Returns: boolean }
       admin_update_user_coins: {
         Args: { new_coins: number; target_user_id: string }
         Returns: boolean
       }
+      admin_update_user_email: {
+        Args: { new_email: string; target_user_id: string }
+        Returns: boolean
+      }
       admin_update_user_plan: {
         Args: { new_plan: string; target_user_id: string }
+        Returns: boolean
+      }
+      admin_update_user_status: {
+        Args: { new_status: string; target_user_id: string }
         Returns: boolean
       }
       deduct_coins: {
