@@ -28,7 +28,7 @@ export default function Landing() {
               Pricing
             </Button>
             <Button 
-              onClick={() => navigate(user ? '/dashboard' : '/auth')}
+              onClick={() => navigate(user ? '/dashboard?tab=chat' : '/auth')}
               variant="ghost"
               size="sm"
               className="font-medium"
@@ -65,7 +65,7 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center animate-fade-in">
             <Button 
               size="lg"
-              onClick={() => navigate(user ? '/dashboard' : '/auth')}
+              onClick={() => navigate(user ? '/dashboard?tab=chat' : '/auth')}
               className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium text-base h-12 px-6 rounded-full"
             >
               Try MayoGen
