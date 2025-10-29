@@ -37,57 +37,57 @@ export function AdminSidebar() {
                          location.pathname.includes('/admin/transactions');
 
   return (
-    <Sidebar>
-      <SidebarContent>
+    <Sidebar className="border-r bg-card">
+      <SidebarContent className="py-6">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-lg font-bold">
+          <SidebarGroupLabel className="text-xl font-bold px-4 mb-6">
             🎬 MayoGen Admin
           </SidebarGroupLabel>
-          <SidebarGroupContent className="mt-4">
-            <SidebarMenu>
+          <SidebarGroupContent className="mt-2">
+            <SidebarMenu className="space-y-1">
               {mainMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
+                  <SidebarMenuButton asChild className="h-11">
                     <NavLink
                       to={item.url}
                       end
                       className={({ isActive }) =>
                         isActive
-                          ? 'bg-primary/10 text-primary font-medium'
-                          : 'hover:bg-muted/50'
+                          ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                          : 'hover:bg-muted/80 transition-colors'
                       }
                     >
-                      <item.icon className="mr-2 h-4 w-4" />
-                      <span>{item.title}</span>
+                      <item.icon className="mr-3 h-5 w-5" />
+                      <span className="text-base">{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
               
-              <Collapsible defaultOpen={isPaymentRoute}>
+              <Collapsible defaultOpen={isPaymentRoute} className="mt-1">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
-                    <SidebarMenuButton className="w-full">
-                      <CreditCard className="mr-2 h-4 w-4" />
-                      <span>Payments</span>
+                    <SidebarMenuButton className="w-full h-11 hover:bg-muted/80">
+                      <CreditCard className="mr-3 h-5 w-5" />
+                      <span className="text-base">Payments</span>
                       <ChevronDown className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <SidebarMenuSub>
+                    <SidebarMenuSub className="ml-4 mt-1 space-y-1">
                       {paymentMenuItems.map((item) => (
                         <SidebarMenuSubItem key={item.title}>
-                          <SidebarMenuSubButton asChild>
+                          <SidebarMenuSubButton asChild className="h-10">
                             <NavLink
                               to={item.url}
                               className={({ isActive }) =>
                                 isActive
-                                  ? 'bg-primary/10 text-primary font-medium'
-                                  : 'hover:bg-muted/50'
+                                  ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                                  : 'hover:bg-muted/80 transition-colors'
                               }
                             >
-                              <item.icon className="mr-2 h-4 w-4" />
-                              <span>{item.title}</span>
+                              <item.icon className="mr-3 h-4 w-4" />
+                              <span className="text-sm">{item.title}</span>
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
@@ -100,14 +100,15 @@ export function AdminSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 border-t">
         <Button
           onClick={signOut}
           variant="outline"
-          className="w-full"
+          size="lg"
+          className="w-full h-11 shadow-sm"
         >
-          <LogOut className="mr-2 h-4 w-4" />
-          Sign Out
+          <LogOut className="mr-2 h-5 w-5" />
+          <span className="text-base">Sign Out</span>
         </Button>
       </SidebarFooter>
     </Sidebar>
