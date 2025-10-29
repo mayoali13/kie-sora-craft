@@ -17,6 +17,10 @@ export default function DashboardWithTabs() {
   const activeTab = searchParams.get('tab') || 'chat';
 
   useEffect(() => {
+    // Set default tab to chat if no tab is specified
+    if (!searchParams.get('tab')) {
+      setSearchParams({ tab: 'chat' }, { replace: true });
+    }
     loadCoins();
     checkAdmin();
   }, []);
@@ -92,22 +96,22 @@ export default function DashboardWithTabs() {
 
       {/* Tabs Navigation */}
       <div className="border-b border-border/40 bg-background/95 backdrop-blur-sm sticky top-14 z-40">
-        <div className="mx-auto max-w-7xl px-6 py-4">
+        <div className="mx-auto max-w-7xl px-4 md:px-6 py-3 md:py-4">
           <Tabs value={activeTab} onValueChange={setTab} className="w-full">
-            <TabsList className="h-11 bg-muted/50 rounded-full mx-auto w-fit px-1">
-              <TabsTrigger 
-                value="videos" 
-                className="rounded-full px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm"
-              >
-                <Video className="h-4 w-4 mr-2" />
-                Video Creation
-              </TabsTrigger>
+            <TabsList className="h-10 md:h-11 bg-muted/50 rounded-full mx-auto w-full md:w-fit px-1">
               <TabsTrigger 
                 value="chat" 
-                className="rounded-full px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                className="rounded-full flex-1 md:flex-none md:px-6 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <MessageSquare className="h-4 w-4 mr-2" />
                 AI Chat
+              </TabsTrigger>
+              <TabsTrigger 
+                value="videos" 
+                className="rounded-full flex-1 md:flex-none md:px-6 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              >
+                <Video className="h-4 w-4 mr-2" />
+                Video Creation
               </TabsTrigger>
             </TabsList>
           </Tabs>
