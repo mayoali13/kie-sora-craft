@@ -4,10 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Video, MessageSquare, FolderOpen, LogOut, Coins, Shield } from 'lucide-react';
+import { Video, MessageSquare, LogOut, Coins, Shield } from 'lucide-react';
 import Dashboard from './Dashboard';
 import ChatPage from './ChatPage';
-import ProjectsPage from './ProjectsPage';
 
 export default function DashboardWithTabs() {
   const { user, signOut } = useAuth();
@@ -93,29 +92,22 @@ export default function DashboardWithTabs() {
 
       {/* Tabs Navigation */}
       <div className="border-b border-border/40 bg-background/95 backdrop-blur-sm sticky top-14 z-40">
-        <div className="mx-auto max-w-7xl px-6">
+        <div className="mx-auto max-w-7xl px-6 py-4">
           <Tabs value={activeTab} onValueChange={setTab} className="w-full">
-            <TabsList className="h-12 bg-transparent border-0 rounded-none w-full justify-start gap-1">
+            <TabsList className="h-11 bg-muted/50 rounded-full mx-auto w-fit px-1">
               <TabsTrigger 
                 value="videos" 
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                className="rounded-full px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <Video className="h-4 w-4 mr-2" />
                 Video Creation
               </TabsTrigger>
               <TabsTrigger 
                 value="chat" 
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                className="rounded-full px-6 data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <MessageSquare className="h-4 w-4 mr-2" />
                 AI Chat
-              </TabsTrigger>
-              <TabsTrigger 
-                value="projects" 
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
-              >
-                <FolderOpen className="h-4 w-4 mr-2" />
-                My Projects
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -126,7 +118,6 @@ export default function DashboardWithTabs() {
       <main>
         {activeTab === 'videos' && <Dashboard />}
         {activeTab === 'chat' && <ChatPage />}
-        {activeTab === 'projects' && <ProjectsPage />}
       </main>
     </div>
   );
