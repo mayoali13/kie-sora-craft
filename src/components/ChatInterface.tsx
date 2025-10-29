@@ -456,9 +456,9 @@ function ChatSidebar({
 
   return (
     <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-72'} collapsible="icon">
-      <SidebarContent className="bg-muted/10">
-        {/* Top Section with Search and Toggle */}
-        <div className="p-3">
+      <SidebarContent className="bg-muted/10 flex flex-col h-full">
+        {/* Top Section - Fixed (not scrollable) */}
+        <div className="flex-shrink-0 p-3">
           <div className="flex items-center justify-between mb-4">
             <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
               <Menu className="h-5 w-5" />
@@ -494,64 +494,66 @@ function ChatSidebar({
           </div>
         </div>
 
-        {/* Conversation History - Scrollable */}
-        <ScrollArea className="flex-1 h-[calc(100vh-380px)]">
-          <SidebarMenu className="px-2 pb-2">
-            {conversations.map((conv) => (
-              <SidebarMenuItem key={conv.id}>
-                <div
-                  className={`group relative rounded-lg my-0.5 transition-colors ${
-                    activeConversationId === conv.id
-                      ? 'bg-muted'
-                      : 'hover:bg-muted/50'
-                  }`}
-                >
-                  <SidebarMenuButton
-                    onClick={() => onSelectConversation(conv.id)}
-                    className="w-full justify-start px-3 py-3 h-auto"
+        {/* Conversation History - Scrollable Area */}
+        <div className="flex-1 overflow-hidden">
+          <ScrollArea className="h-full">
+            <SidebarMenu className="px-2 pb-2">
+              {conversations.map((conv) => (
+                <SidebarMenuItem key={conv.id}>
+                  <div
+                    className={`group relative rounded-lg my-0.5 transition-colors ${
+                      activeConversationId === conv.id
+                        ? 'bg-muted'
+                        : 'hover:bg-muted/50'
+                    }`}
                   >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-normal truncate text-foreground/90">
-                        {conv.title}
-                      </p>
-                    </div>
-                  </SidebarMenuButton>
+                    <SidebarMenuButton
+                      onClick={() => onSelectConversation(conv.id)}
+                      className="w-full justify-start px-3 py-3 h-auto"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-normal truncate text-foreground/90">
+                          {conv.title}
+                        </p>
+                      </div>
+                    </SidebarMenuButton>
 
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 h-8 w-8 p-0 rounded-lg"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        ⋮
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem
-                        onClick={() => onDuplicateConversation(conv.id)}
-                      >
-                        <Copy className="h-4 w-4 mr-2" />
-                        Duplicate
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => onDeleteConversation(conv.id)}
-                        className="text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </ScrollArea>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 h-8 w-8 p-0 rounded-lg"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          ⋮
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem
+                          onClick={() => onDuplicateConversation(conv.id)}
+                        >
+                          <Copy className="h-4 w-4 mr-2" />
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onDeleteConversation(conv.id)}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </ScrollArea>
+        </div>
 
-        {/* Bottom Section */}
-        <div className="p-3 mt-auto">
+        {/* Bottom Section - Fixed (not scrollable) */}
+        <div className="flex-shrink-0 p-3 mt-auto">
           <Button
             variant="ghost"
             className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted"
