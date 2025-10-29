@@ -312,9 +312,9 @@ export function ChatInterface() {
         />
 
         {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col items-center relative bg-background w-full overflow-hidden">
+        <div className="flex-1 flex flex-col bg-background w-full">
           {/* Top Bar with Menu Toggle - Mobile */}
-          <div className="w-full border-b bg-background sticky top-0 z-10 md:hidden">
+          <div className="w-full border-b bg-background flex-shrink-0 z-10 md:hidden">
             <div className="flex items-center justify-between px-4 py-3">
               <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
                 <Menu className="h-5 w-5" />
@@ -326,7 +326,7 @@ export function ChatInterface() {
 
           {messages.length === 0 ? (
             <div className="flex-1 flex items-center justify-center w-full overflow-y-auto px-4">
-              <div className="text-center space-y-6 md:space-y-8 max-w-2xl pb-40">
+              <div className="text-center space-y-6 md:space-y-8 max-w-2xl">
                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal text-primary capitalize">
                   Hello, {userName}
                 </h1>
@@ -334,7 +334,7 @@ export function ChatInterface() {
             </div>
           ) : (
             <div className="flex-1 w-full overflow-y-auto">
-              <div className="max-w-3xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6 md:space-y-8 pb-40">
+              <div className="max-w-3xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6 md:space-y-8 pb-4">
                 {messages.map((message) => (
                   <div key={message.id} className="flex gap-2 sm:gap-3 md:gap-4">
                     <div className={`flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-sm sm:text-base md:text-lg ${
@@ -359,7 +359,7 @@ export function ChatInterface() {
           )}
 
           {/* Input Area - Fully Responsive & Fixed */}
-          <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
+          <div className="flex-shrink-0 w-full bg-background z-20 border-t">
             <div className="max-w-3xl mx-auto px-2 sm:px-3 md:px-6 py-3 sm:py-4 md:py-6">
               <div className="relative bg-background rounded-2xl sm:rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
                 <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3">
