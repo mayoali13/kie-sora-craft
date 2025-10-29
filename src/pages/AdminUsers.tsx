@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Coins, Crown, Plus, Minus, Ban, Trash2, Edit, UserX, UserCheck } from 'lucide-react';
+import { Coins, Crown, Plus, Minus, Ban, Trash2, Edit, Mail, CheckCircle, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/AdminSidebar';
@@ -19,8 +19,8 @@ interface Profile {
   email: string;
   coins: number;
   plan: string;
-  status: string;
   created_at: string;
+  status: string;
 }
 
 interface PricingPlan {
@@ -29,7 +29,7 @@ interface PricingPlan {
   price: number;
 }
 
-const emailSchema = z.string().trim().email({ message: "Invalid email address" }).max(255, { message: "Email must be less than 255 characters" });
+const emailSchema = z.string().email({ message: "Invalid email address" }).max(255, { message: "Email must be less than 255 characters" });
 
 export default function AdminUsers() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -83,21 +83,17 @@ export default function AdminUsers() {
     }
   };
 
-  const validateEmail = (email: string): boolean => {
-    try {
-      emailSchema.parse(email);
-      setEmailError('');
-      return true;
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        setEmailError(error.errors[0].message);
-      }
-      return false;
-    }
-  };
-
   const handleUpdateCoins = async (userId: string, amount: number, operation: 'add' | 'subtract') => {
     try {
+      if (amount <= 0) {
+        toast({
+          title: 'Invalid Amount',
+          description: 'Amount must be greater than 0',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       const user = profiles.find(p => p.id === userId);
       if (!user) return;
 
@@ -121,6 +117,7 @@ export default function AdminUsers() {
       setSelectedUser(null);
       setCoinAmount(0);
     } catch (error: any) {
+      console.error('Error updating coins:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update coins',
@@ -147,6 +144,7 @@ export default function AdminUsers() {
       setSelectedUser(null);
       setSelectedPlan('');
     } catch (error: any) {
+      console.error('Error updating plan:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update plan',
@@ -155,15 +153,17 @@ export default function AdminUsers() {
     }
   };
 
-  const handleUpdateEmail = async (userId: string, newEmail: string) => {
-    if (!validateEmail(newEmail)) {
-      return;
-    }
-
+  const handleUpdateEmail = async (userId: string, email: string) => {
     try {
+      const validation = emailSchema.safeParse(email.trim());
+      if (!validation.success) {
+        setEmailError(validation.error.errors[0].message);
+        return;
+      }
+
       const { error } = await supabase.rpc('admin_update_user_email', {
         target_user_id: userId,
-        new_email: newEmail.trim(),
+        new_email: email.trim(),
       });
 
       if (error) throw error;
@@ -178,6 +178,7 @@ export default function AdminUsers() {
       setEditEmail('');
       setEmailError('');
     } catch (error: any) {
+      console.error('Error updating email:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update email',
@@ -186,10 +187,10 @@ export default function AdminUsers() {
     }
   };
 
-  const handleBanUser = async (userId: string, currentStatus: string) => {
-    const newStatus = currentStatus === 'active' ? 'banned' : 'active';
-    
+  const handleToggleBan = async (userId: string, currentStatus: string) => {
     try {
+      const newStatus = currentStatus === 'banned' ? 'active' : 'banned';
+      
       const { error } = await supabase.rpc('admin_update_user_status', {
         target_user_id: userId,
         new_status: newStatus,
@@ -204,6 +205,7 @@ export default function AdminUsers() {
 
       await loadProfiles();
     } catch (error: any) {
+      console.error('Error updating status:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to update user status',
@@ -227,6 +229,7 @@ export default function AdminUsers() {
 
       await loadProfiles();
     } catch (error: any) {
+      console.error('Error deleting user:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to delete user',
@@ -244,7 +247,7 @@ export default function AdminUsers() {
             <div className="mb-8">
               <h1 className="text-3xl font-bold">User Management</h1>
               <p className="text-muted-foreground mt-2">
-                Full control over user accounts, coins, and subscription plans
+                Full control over user accounts, coins, and subscriptions
               </p>
             </div>
 
@@ -253,19 +256,25 @@ export default function AdminUsers() {
             ) : (
               <div className="grid gap-4">
                 {profiles.map((profile) => (
-                  <Card key={profile.id}>
+                  <Card key={profile.id} className={profile.status === 'banned' ? 'border-destructive' : ''}>
                     <CardHeader>
                       <div className="flex items-center justify-between">
-                        <div>
-                          <CardTitle className="text-lg flex items-center gap-2">
-                            {profile.email}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3">
+                            <CardTitle className="text-lg">{profile.email}</CardTitle>
                             {profile.status === 'banned' && (
                               <Badge variant="destructive" className="flex items-center gap-1">
-                                <UserX className="h-3 w-3" />
+                                <XCircle className="h-3 w-3" />
                                 Banned
                               </Badge>
                             )}
-                          </CardTitle>
+                            {profile.status === 'active' && (
+                              <Badge variant="outline" className="flex items-center gap-1 text-green-600 border-green-600">
+                                <CheckCircle className="h-3 w-3" />
+                                Active
+                              </Badge>
+                            )}
+                          </div>
                           <CardDescription className="mt-1">
                             Joined {new Date(profile.created_at).toLocaleDateString()}
                           </CardDescription>
@@ -284,13 +293,68 @@ export default function AdminUsers() {
                     </CardHeader>
                     <CardContent>
                       <div className="flex flex-wrap gap-2">
+                        {/* Edit Email */}
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedUser(profile);
+                                setEditEmail(profile.email);
+                                setEmailError('');
+                              }}
+                            >
+                              <Mail className="h-4 w-4 mr-2" />
+                              Edit Email
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Edit Email</DialogTitle>
+                              <DialogDescription>
+                                Update email address for this user
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4 mt-4">
+                              <div>
+                                <Label htmlFor="edit-email">Email Address</Label>
+                                <Input
+                                  id="edit-email"
+                                  type="email"
+                                  value={editEmail}
+                                  onChange={(e) => {
+                                    setEditEmail(e.target.value);
+                                    setEmailError('');
+                                  }}
+                                  placeholder="user@example.com"
+                                  className={emailError ? 'border-destructive' : ''}
+                                />
+                                {emailError && (
+                                  <p className="text-sm text-destructive mt-1">{emailError}</p>
+                                )}
+                              </div>
+                              <Button
+                                onClick={() => handleUpdateEmail(profile.id, editEmail)}
+                                className="w-full"
+                                disabled={!editEmail || editEmail === profile.email}
+                              >
+                                Update Email
+                              </Button>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+
                         {/* Manage Coins */}
                         <Dialog>
                           <DialogTrigger asChild>
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => setSelectedUser(profile)}
+                              onClick={() => {
+                                setSelectedUser(profile);
+                                setCoinAmount(0);
+                              }}
                             >
                               <Coins className="h-4 w-4 mr-2" />
                               Manage Coins
@@ -312,8 +376,8 @@ export default function AdminUsers() {
                                 <Input
                                   id="coin-amount"
                                   type="number"
-                                  min="0"
-                                  value={coinAmount}
+                                  min="1"
+                                  value={coinAmount || ''}
                                   onChange={(e) => setCoinAmount(Number(e.target.value))}
                                   placeholder="Enter amount"
                                 />
@@ -394,101 +458,39 @@ export default function AdminUsers() {
                           </DialogContent>
                         </Dialog>
 
-                        {/* Edit Email */}
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setSelectedUser(profile);
-                                setEditEmail(profile.email);
-                                setEmailError('');
-                              }}
-                            >
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit Email
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>Edit Email</DialogTitle>
-                              <DialogDescription>
-                                Update email address for {profile.email}
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="space-y-4 mt-4">
-                              <div>
-                                <Label htmlFor="edit-email">New Email</Label>
-                                <Input
-                                  id="edit-email"
-                                  type="email"
-                                  value={editEmail}
-                                  onChange={(e) => {
-                                    setEditEmail(e.target.value);
-                                    validateEmail(e.target.value);
-                                  }}
-                                  placeholder="Enter new email"
-                                />
-                                {emailError && (
-                                  <p className="text-sm text-destructive mt-1">{emailError}</p>
-                                )}
-                              </div>
-                              <Button
-                                onClick={() => handleUpdateEmail(profile.id, editEmail)}
-                                className="w-full"
-                                disabled={!editEmail || editEmail === profile.email || !!emailError}
-                              >
-                                Update Email
-                              </Button>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-
-                        {/* Ban/Unban User */}
+                        {/* Ban/Unban */}
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button
                               variant={profile.status === 'banned' ? 'default' : 'destructive'}
                               size="sm"
                             >
-                              {profile.status === 'banned' ? (
-                                <>
-                                  <UserCheck className="h-4 w-4 mr-2" />
-                                  Unban
-                                </>
-                              ) : (
-                                <>
-                                  <Ban className="h-4 w-4 mr-2" />
-                                  Ban
-                                </>
-                              )}
+                              <Ban className="h-4 w-4 mr-2" />
+                              {profile.status === 'banned' ? 'Unban' : 'Ban'}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
                               <AlertDialogTitle>
-                                {profile.status === 'banned' ? 'Unban User?' : 'Ban User?'}
+                                {profile.status === 'banned' ? 'Unban User' : 'Ban User'}
                               </AlertDialogTitle>
                               <AlertDialogDescription>
                                 {profile.status === 'banned' 
-                                  ? `This will restore access for ${profile.email}.`
-                                  : `This will prevent ${profile.email} from accessing the platform.`
+                                  ? `Are you sure you want to unban ${profile.email}? They will regain full access.`
+                                  : `Are you sure you want to ban ${profile.email}? They will lose access to their account.`
                                 }
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => handleBanUser(profile.id, profile.status)}
-                              >
-                                Confirm
+                              <AlertDialogAction onClick={() => handleToggleBan(profile.id, profile.status)}>
+                                {profile.status === 'banned' ? 'Unban' : 'Ban'}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
 
-                        {/* Delete User */}
+                        {/* Delete */}
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button
@@ -501,16 +503,16 @@ export default function AdminUsers() {
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Delete User?</AlertDialogTitle>
+                              <AlertDialogTitle>Delete User</AlertDialogTitle>
                               <AlertDialogDescription>
-                                This will permanently delete {profile.email} and all associated data. This action cannot be undone.
+                                Are you sure you want to permanently delete {profile.email}? This action cannot be undone and will delete all their data including projects and videos.
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
+                              <AlertDialogAction 
                                 onClick={() => handleDeleteUser(profile.id)}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                className="bg-destructive hover:bg-destructive/90"
                               >
                                 Delete Permanently
                               </AlertDialogAction>
