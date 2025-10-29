@@ -37,24 +37,24 @@ export function AdminSidebar() {
                          location.pathname.includes('/admin/transactions');
 
   return (
-    <Sidebar className="border-r bg-card text-card-foreground" collapsible="none">
+    <Sidebar className="border-r" collapsible="none">
       <SidebarContent className="py-6">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xl font-bold px-4 mb-6 text-card-foreground">
+          <SidebarGroupLabel className="text-xl font-bold px-4 mb-6">
             🎬 MayoGen Admin
           </SidebarGroupLabel>
           <SidebarGroupContent className="mt-2">
             <SidebarMenu className="space-y-1">
               {mainMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="h-11 text-card-foreground">
+                  <SidebarMenuButton asChild className="h-11">
                     <NavLink
                       to={item.url}
                       end
                       className={({ isActive }) =>
                         isActive
                           ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                          : 'text-card-foreground hover:bg-muted hover:text-card-foreground transition-colors'
+                          : 'hover:bg-muted transition-colors'
                       }
                     >
                       <item.icon className="mr-3 h-5 w-5" />
@@ -67,7 +67,7 @@ export function AdminSidebar() {
               <Collapsible defaultOpen={isPaymentRoute} className="mt-1">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
-                    <SidebarMenuButton className="w-full h-11 text-card-foreground hover:bg-muted hover:text-card-foreground">
+                    <SidebarMenuButton className="w-full h-11 hover:bg-muted">
                       <CreditCard className="mr-3 h-5 w-5" />
                       <span className="text-base">Payments</span>
                       <ChevronDown className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
@@ -77,13 +77,13 @@ export function AdminSidebar() {
                     <SidebarMenuSub className="ml-4 mt-1 space-y-1">
                       {paymentMenuItems.map((item) => (
                         <SidebarMenuSubItem key={item.title}>
-                          <SidebarMenuSubButton asChild className="h-10 text-card-foreground">
+                          <SidebarMenuSubButton asChild className="h-10">
                             <NavLink
                               to={item.url}
                               className={({ isActive }) =>
                                 isActive
                                   ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                                  : 'text-card-foreground hover:bg-muted hover:text-card-foreground transition-colors'
+                                  : 'hover:bg-muted transition-colors'
                               }
                             >
                               <item.icon className="mr-3 h-4 w-4" />
