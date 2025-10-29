@@ -58,9 +58,21 @@ export function ChatInterface() {
   const [model, setModel] = useState('2.5 Flash');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Get user's first name for greeting
   const userName = user?.email?.split('@')[0] || 'there';
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      // Handle file upload logic here
+      toast({
+        title: 'File uploaded',
+        description: `${files[0].name} has been uploaded`,
+      });
+    }
+  };
 
   useEffect(() => {
     loadConversations();
@@ -336,15 +348,26 @@ export function ChatInterface() {
           )}
 
           {/* Input Area - Fixed within response area */}
-          <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
+          <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20">
             <div className="max-w-3xl mx-auto px-6 py-6">
               <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
                 <div className="flex items-center gap-2 px-4 py-3">
-                  {/* Plus Icon */}
+                  {/* File Upload Input (hidden) */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                    accept="image/*,.pdf,.doc,.docx,.txt,.csv,.json"
+                    multiple
+                  />
+
+                  {/* Plus Icon for File Upload */}
                   <Button
                     variant="ghost"
                     size="sm"
                     className="rounded-full h-10 w-10 p-0 hover:bg-muted"
+                    onClick={() => fileInputRef.current?.click()}
                   >
                     <Plus className="h-5 w-5" />
                   </Button>
@@ -433,9 +456,9 @@ function ChatSidebar({
 
   return (
     <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-72'} collapsible="icon">
-      <SidebarContent className="bg-muted/10 border-r">
+      <SidebarContent className="bg-muted/10">
         {/* Top Section with Search and Toggle */}
-        <div className="p-3 border-b">
+        <div className="p-3">
           <div className="flex items-center justify-between mb-4">
             <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
               <Menu className="h-5 w-5" />
@@ -460,78 +483,75 @@ function ChatSidebar({
 
           <Button
             variant="ghost"
-            className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted"
+            className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted mb-4"
           >
             <Gem className="h-5 w-5 text-muted-foreground" />
             <span className="font-normal text-muted-foreground">Explore Gems</span>
           </Button>
+
+          <div className="mb-2">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-3">Recent</p>
+          </div>
         </div>
 
-        {/* Conversation History with "Recent" Label */}
-        <SidebarGroup className="flex-1">
-          <SidebarGroupContent>
-            <div className="px-4 py-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Recent</p>
-            </div>
-            <ScrollArea className="h-[calc(100vh-380px)]">
-              <SidebarMenu className="px-2 py-1">
-                {conversations.map((conv) => (
-                  <SidebarMenuItem key={conv.id}>
-                    <div
-                      className={`group relative rounded-lg my-0.5 transition-colors ${
-                        activeConversationId === conv.id
-                          ? 'bg-muted'
-                          : 'hover:bg-muted/50'
-                      }`}
-                    >
-                      <SidebarMenuButton
-                        onClick={() => onSelectConversation(conv.id)}
-                        className="w-full justify-start px-3 py-3 h-auto"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-normal truncate text-foreground/90">
-                            {conv.title}
-                          </p>
-                        </div>
-                      </SidebarMenuButton>
-
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 h-8 w-8 p-0 rounded-lg"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            ⋮
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem
-                            onClick={() => onDuplicateConversation(conv.id)}
-                          >
-                            <Copy className="h-4 w-4 mr-2" />
-                            Duplicate
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => onDeleteConversation(conv.id)}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+        {/* Conversation History - Scrollable */}
+        <ScrollArea className="flex-1 h-[calc(100vh-380px)]">
+          <SidebarMenu className="px-2 pb-2">
+            {conversations.map((conv) => (
+              <SidebarMenuItem key={conv.id}>
+                <div
+                  className={`group relative rounded-lg my-0.5 transition-colors ${
+                    activeConversationId === conv.id
+                      ? 'bg-muted'
+                      : 'hover:bg-muted/50'
+                  }`}
+                >
+                  <SidebarMenuButton
+                    onClick={() => onSelectConversation(conv.id)}
+                    className="w-full justify-start px-3 py-3 h-auto"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-normal truncate text-foreground/90">
+                        {conv.title}
+                      </p>
                     </div>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </ScrollArea>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                  </SidebarMenuButton>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 h-8 w-8 p-0 rounded-lg"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        ⋮
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem
+                        onClick={() => onDuplicateConversation(conv.id)}
+                      >
+                        <Copy className="h-4 w-4 mr-2" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => onDeleteConversation(conv.id)}
+                        className="text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </ScrollArea>
 
         {/* Bottom Section */}
-        <div className="p-3 border-t mt-auto">
+        <div className="p-3 mt-auto">
           <Button
             variant="ghost"
             className="w-full justify-start gap-3 h-11 rounded-lg hover:bg-muted"
