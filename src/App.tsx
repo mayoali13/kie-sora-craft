@@ -8,7 +8,6 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
-import VideoCreator from "./pages/VideoCreator";
 import Admin from "./pages/Admin";
 import AdminPlans from "./pages/AdminPlans";
 import AdminUsers from "./pages/AdminUsers";
@@ -36,14 +35,6 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/create-video"
-              element={
-                <ProtectedRoute>
-                  <VideoCreator />
                 </ProtectedRoute>
               }
             />
