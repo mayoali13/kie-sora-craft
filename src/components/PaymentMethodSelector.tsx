@@ -39,7 +39,10 @@ export function PaymentMethodSelector({ planId, planName, amount, onSuccess }: P
 
       if (error) throw error;
       return data as PaymentSetting[];
-    }
+    },
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true
   });
 
   const processPaymentMutation = useMutation({
