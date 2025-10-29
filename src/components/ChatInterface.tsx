@@ -300,7 +300,7 @@ export function ChatInterface() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex w-full h-screen overflow-hidden">
+      <div className="flex w-full min-h-screen">
         {/* History Sidebar with Toggle */}
         <ChatSidebar
           conversations={conversations}
@@ -312,7 +312,7 @@ export function ChatInterface() {
         />
 
         {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col bg-background w-full h-full overflow-hidden">
+        <div className="flex-1 flex flex-col bg-background w-full min-h-screen">
           {/* Top Bar with Menu Toggle - Mobile */}
           <div className="w-full border-b bg-background flex-shrink-0 z-10 md:hidden">
             <div className="flex items-center justify-between px-4 py-3">
