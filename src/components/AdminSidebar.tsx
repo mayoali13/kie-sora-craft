@@ -37,7 +37,7 @@ export function AdminSidebar() {
                          location.pathname.includes('/admin/transactions');
 
   return (
-    <Sidebar className="border-r bg-card">
+    <Sidebar className="border-r bg-card" collapsible="none">
       <SidebarContent className="py-6">
         <SidebarGroup>
           <SidebarGroupLabel className="text-xl font-bold px-4 mb-6">
