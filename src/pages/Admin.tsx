@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/AdminSidebar';
+import { AdminDashboard } from '@/components/AdminDashboard';
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -62,12 +63,7 @@ export default function Admin() {
           </header>
           <main className="flex-1">
             {isRootAdmin ? (
-              <div className="p-8">
-                <h1 className="text-4xl font-bold mb-4">Admin Dashboard</h1>
-                <p className="text-muted-foreground">
-                  Welcome to the admin panel. Use the sidebar to manage the application.
-                </p>
-              </div>
+              <AdminDashboard />
             ) : (
               <Outlet />
             )}
