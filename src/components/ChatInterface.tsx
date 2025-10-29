@@ -319,7 +319,7 @@ export function ChatInterface() {
               <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-muted">
                 <Menu className="h-5 w-5" />
               </SidebarTrigger>
-              <h2 className="text-lg font-medium">Gemini</h2>
+              <h2 className="text-lg font-medium">MayoGen</h2>
               <div className="w-10" /> {/* Spacer */}
             </div>
           </div>
@@ -404,7 +404,7 @@ export function ChatInterface() {
                         sendMessage();
                       }
                     }}
-                    placeholder="Ask Gemini"
+                    placeholder="Ask MayoGen"
                     disabled={isLoading}
                     className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-sm md:text-base h-9 sm:h-10 md:h-12 placeholder:text-muted-foreground/60 min-w-0"
                   />
@@ -470,7 +470,7 @@ export function ChatInterface() {
               </div>
 
               <p className="text-xs text-center text-muted-foreground/60 mt-2 sm:mt-2.5 md:mt-3 px-2">
-                Gemini can make mistakes, so double-check it
+                MayoGen can make mistakes, so double-check it
               </p>
             </div>
           </div>
@@ -512,7 +512,7 @@ function ChatSidebar({
           </div>
 
           <div className="text-center mb-4">
-            <h2 className="text-xl font-normal">Gemini</h2>
+            <h2 className="text-xl font-normal">MayoGen</h2>
           </div>
 
           <Button
