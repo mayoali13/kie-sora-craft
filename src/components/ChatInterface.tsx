@@ -4,8 +4,21 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, History } from 'lucide-react';
+import { Loader2, Plus, Mic, Sparkles, Trash2, Copy, Menu } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from '@/components/ui/sidebar';
 import { MessageContent } from '@/components/MessageContent';
 import {
   DropdownMenu,
@@ -43,7 +56,6 @@ export function ChatInterface() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [model, setModel] = useState('2.5 Flash');
-  const [showHistory, setShowHistory] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -116,7 +128,6 @@ export function ChatInterface() {
       setConversations([data, ...conversations]);
       setActiveConversationId(data.id);
       setMessages([]);
-      setShowHistory(false);
       inputRef.current?.focus();
       
       toast({
@@ -185,7 +196,6 @@ export function ChatInterface() {
 
       setConversations([newConv, ...conversations]);
       setActiveConversationId(newConv.id);
-      setShowHistory(false);
 
       toast({
         title: 'Conversation duplicated',
@@ -274,73 +284,19 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="relative h-screen flex flex-col bg-background">
-      {/* History Sidebar */}
-      {showHistory && (
-        <div className="absolute left-0 top-0 bottom-0 w-80 bg-background border-r z-10 flex flex-col">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h3 className="font-semibold">Chat History</h3>
-            <Button size="sm" variant="ghost" onClick={() => setShowHistory(false)}>
-              ✕
-            </Button>
-          </div>
-          
-          <ScrollArea className="flex-1 p-4">
-            <div className="space-y-2">
-              {conversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={`p-3 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors group ${
-                    activeConversationId === conv.id ? 'bg-muted' : ''
-                  }`}
-                  onClick={() => {
-                    setActiveConversationId(conv.id);
-                    setShowHistory(false);
-                  }}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{conv.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(conv.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                    
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="opacity-0 group-hover:opacity-100 h-8 w-8 p-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          ⋮
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => duplicateConversation(conv.id)}>
-                          <Copy className="h-4 w-4 mr-2" />
-                          Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => deleteConversation(conv.id)}
-                          className="text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
-        </div>
-      )}
+    <SidebarProvider>
+      <div className="flex w-full h-screen">
+        {/* History Sidebar */}
+        <ChatSidebar
+          conversations={conversations}
+          activeConversationId={activeConversationId}
+          onSelectConversation={setActiveConversationId}
+          onDeleteConversation={deleteConversation}
+          onDuplicateConversation={duplicateConversation}
+        />
 
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col items-center">
+        {/* Main Chat Area */}
+        <div className="flex-1 flex flex-col items-center relative">
         {messages.length === 0 ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center space-y-4">
@@ -391,16 +347,10 @@ export function ChatInterface() {
                   <Plus className="h-5 w-5" />
                 </Button>
 
-                {/* Tools/History Button */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full gap-2 h-9"
-                  onClick={() => setShowHistory(!showHistory)}
-                >
-                  <History className="h-4 w-4" />
-                  <span className="text-sm">History</span>
-                </Button>
+                {/* Sidebar Toggle */}
+                <SidebarTrigger className="rounded-full h-9 w-9 p-0">
+                  <Menu className="h-5 w-5" />
+                </SidebarTrigger>
 
                 {/* Input */}
                 <Input
@@ -452,6 +402,94 @@ export function ChatInterface() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </SidebarProvider>
+  );
+}
+
+function ChatSidebar({
+  conversations,
+  activeConversationId,
+  onSelectConversation,
+  onDeleteConversation,
+  onDuplicateConversation,
+}: {
+  conversations: Conversation[];
+  activeConversationId: string | null;
+  onSelectConversation: (id: string) => void;
+  onDeleteConversation: (id: string) => void;
+  onDuplicateConversation: (id: string) => void;
+}) {
+  const { state } = useSidebar();
+
+  return (
+    <Sidebar className={state === 'collapsed' ? 'w-0' : 'w-64'} collapsible="icon">
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-lg font-semibold px-4 py-3">
+            Chat History
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <ScrollArea className="h-[calc(100vh-80px)]">
+              <SidebarMenu>
+                {conversations.map((conv) => (
+                  <SidebarMenuItem key={conv.id}>
+                    <div
+                      className={`group relative rounded-lg mx-2 my-1 ${
+                        activeConversationId === conv.id
+                          ? 'bg-muted'
+                          : 'hover:bg-muted/50'
+                      }`}
+                    >
+                      <SidebarMenuButton
+                        onClick={() => onSelectConversation(conv.id)}
+                        className="w-full justify-start p-3"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">
+                            {conv.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(conv.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </SidebarMenuButton>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 h-8 w-8 p-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            ⋮
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => onDuplicateConversation(conv.id)}
+                          >
+                            <Copy className="h-4 w-4 mr-2" />
+                            Duplicate
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => onDeleteConversation(conv.id)}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </ScrollArea>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
   );
 }
