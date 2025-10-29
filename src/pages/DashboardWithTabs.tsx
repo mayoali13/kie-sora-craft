@@ -62,9 +62,9 @@ export default function DashboardWithTabs() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+    <div className="h-screen overflow-hidden bg-gradient-to-b from-background to-muted/20 flex flex-col">
       {/* Top Navigation */}
-      <nav className="border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-50">
+      <nav className="border-b border-border/40 bg-background/80 backdrop-blur-xl flex-shrink-0 z-50">
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex h-14 items-center justify-between">
             <h1 className="text-lg font-medium">Video Generator</h1>
@@ -95,7 +95,7 @@ export default function DashboardWithTabs() {
       </nav>
 
       {/* Tabs Navigation */}
-      <div className="border-b border-border/40 bg-background/95 backdrop-blur-sm sticky top-14 z-40">
+      <div className="border-b border-border/40 bg-background/95 backdrop-blur-sm flex-shrink-0 z-40">
         <div className="mx-auto max-w-7xl px-4 md:px-6 py-3 md:py-4">
           <Tabs value={activeTab} onValueChange={setTab} className="w-full">
             <TabsList className="h-10 md:h-11 bg-muted/50 rounded-full mx-auto w-full md:w-fit px-1">
@@ -119,7 +119,7 @@ export default function DashboardWithTabs() {
       </div>
 
       {/* Tab Content */}
-      <main>
+      <main className="flex-1 overflow-hidden">
         {activeTab === 'videos' && <Dashboard />}
         {activeTab === 'chat' && <ChatPage />}
       </main>

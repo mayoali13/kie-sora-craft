@@ -300,7 +300,7 @@ export function ChatInterface() {
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <div className="flex w-full h-screen overflow-hidden">
+      <div className="flex w-full h-full overflow-hidden">
         {/* History Sidebar with Toggle */}
         <ChatSidebar
           conversations={conversations}
