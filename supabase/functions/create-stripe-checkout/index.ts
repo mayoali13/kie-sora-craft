@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from 'https://esm.sh/stripe@14.21.0';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,9 +13,25 @@ serve(async (req) => {
   }
 
   try {
-    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Get Stripe configuration from database
+    const { data: stripeSetting, error: settingError } = await supabase
+      .from('payment_settings')
+      .select('config')
+      .eq('payment_method', 'stripe')
+      .eq('is_active', true)
+      .single();
+
+    if (settingError || !stripeSetting) {
+      throw new Error('Stripe is not configured or not active');
+    }
+
+    const stripeKey = stripeSetting.config.secret_key;
     if (!stripeKey) {
-      throw new Error('Stripe secret key not configured');
+      throw new Error('Stripe secret key not found in configuration');
     }
 
     const stripe = new Stripe(stripeKey, {
@@ -60,7 +77,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error creating Stripe checkout:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,

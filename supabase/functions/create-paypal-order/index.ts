@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,12 +12,28 @@ serve(async (req) => {
   }
 
   try {
-    const paypalClientId = Deno.env.get('PAYPAL_CLIENT_ID');
-    const paypalSecret = Deno.env.get('PAYPAL_SECRET');
-    const paypalMode = Deno.env.get('PAYPAL_MODE') || 'sandbox';
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Get PayPal configuration from database
+    const { data: paypalSetting, error: settingError } = await supabase
+      .from('payment_settings')
+      .select('config')
+      .eq('payment_method', 'paypal')
+      .eq('is_active', true)
+      .single();
+
+    if (settingError || !paypalSetting) {
+      throw new Error('PayPal is not configured or not active');
+    }
+
+    const paypalClientId = paypalSetting.config.client_id;
+    const paypalSecret = paypalSetting.config.secret;
+    const paypalMode = paypalSetting.config.mode || 'sandbox';
 
     if (!paypalClientId || !paypalSecret) {
-      throw new Error('PayPal credentials not configured');
+      throw new Error('PayPal credentials not found in configuration');
     }
 
     const paypalBaseUrl = paypalMode === 'live' 
@@ -84,7 +101,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error creating PayPal order:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400,
