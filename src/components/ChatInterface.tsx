@@ -314,17 +314,17 @@ export function ChatInterface() {
         </div>
 
         {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col items-center relative bg-background w-full">
+        <div className="flex-1 flex flex-col items-center relative bg-background w-full overflow-hidden">
           {messages.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center w-full pb-40">
-              <div className="text-center space-y-8 max-w-2xl px-6">
+            <div className="flex-1 flex items-center justify-center w-full overflow-y-auto">
+              <div className="text-center space-y-8 max-w-2xl px-6 pb-40">
                 <h1 className="text-3xl md:text-5xl font-normal text-primary capitalize">
                   Hello, {userName}
                 </h1>
               </div>
             </div>
           ) : (
-            <ScrollArea className="flex-1 w-full pb-40">
+            <div className="flex-1 w-full overflow-y-auto pb-40">
               <div className="max-w-3xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6 md:space-y-8">
                 {messages.map((message) => (
                   <div key={message.id} className="flex gap-3 md:gap-4">
@@ -346,11 +346,11 @@ export function ChatInterface() {
                 ))}
                 <div ref={scrollRef} />
               </div>
-            </ScrollArea>
+            </div>
           )}
 
-          {/* Input Area - Mobile Optimized */}
-          <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20">
+          {/* Input Area - Fixed at Bottom */}
+          <div className="absolute bottom-0 left-0 right-0 w-full bg-background z-20 border-t">
             <div className="max-w-3xl mx-auto px-3 md:px-6 py-4 md:py-6">
               <div className="relative bg-background rounded-3xl border border-border hover:border-border/80 hover:shadow-lg transition-all duration-200">
                 <div className="flex items-center gap-1 md:gap-2 px-2 md:px-4 py-2 md:py-3">
