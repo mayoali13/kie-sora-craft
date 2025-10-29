@@ -44,6 +44,7 @@ const App = () => (
             {/* Redirect old routes */}
             <Route path="/videos" element={<Navigate to="/dashboard?tab=videos" replace />} />
             <Route path="/chat" element={<Navigate to="/dashboard?tab=chat" replace />} />
+            <Route path="/projects" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/admin"
               element={

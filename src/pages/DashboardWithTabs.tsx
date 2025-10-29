@@ -14,7 +14,7 @@ export default function DashboardWithTabs() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [coins, setCoins] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
-  const activeTab = searchParams.get('tab') || 'videos';
+  const activeTab = searchParams.get('tab') || 'chat';
 
   useEffect(() => {
     loadCoins();
