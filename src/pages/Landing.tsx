@@ -87,8 +87,8 @@ export default function Landing() {
 
             {/* Features - minimal cards */}
             <div className="mt-32 grid gap-6 sm:grid-cols-3 text-left">
-              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg">
-                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg hover:scale-105 animate-fade-in" style={{ animationDelay: '0.1s' }}>
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 transition-transform group-hover:scale-110">
                   <Video className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="mb-2 text-base font-semibold">AI-Powered</h3>
@@ -97,8 +97,8 @@ export default function Landing() {
                 </p>
               </div>
 
-              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg">
-                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg hover:scale-105 animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 transition-transform group-hover:scale-110">
                   <Sparkles className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="mb-2 text-base font-semibold">Fast Generation</h3>
@@ -107,8 +107,8 @@ export default function Landing() {
                 </p>
               </div>
 
-              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg">
-                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg hover:scale-105 animate-fade-in" style={{ animationDelay: '0.3s' }}>
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 transition-transform group-hover:scale-110">
                   <ArrowRight className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="mb-2 text-base font-semibold">Easy to Use</h3>
@@ -120,7 +120,7 @@ export default function Landing() {
           </div>
 
           {/* How It Works */}
-          <div className="mt-32">
+          <div className="mt-32 animate-fade-in">
             <div className="text-center mb-16">
               <h2 className="text-3xl sm:text-4xl font-semibold mb-4">How It Works</h2>
               <p className="text-muted-foreground max-w-2xl mx-auto">
@@ -128,8 +128,8 @@ export default function Landing() {
               </p>
             </div>
             <div className="grid gap-8 sm:grid-cols-3">
-              <div className="text-center">
-                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
+              <div className="text-center animate-fade-in" style={{ animationDelay: '0.1s' }}>
+                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl transition-transform hover:scale-110 hover:rotate-12">
                   1
                 </div>
                 <h3 className="mb-2 text-lg font-semibold">Describe Your Vision</h3>
@@ -137,8 +137,8 @@ export default function Landing() {
                   Simply type what you want to create in natural language
                 </p>
               </div>
-              <div className="text-center">
-                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
+              <div className="text-center animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl transition-transform hover:scale-110 hover:rotate-12">
                   2
                 </div>
                 <h3 className="mb-2 text-lg font-semibold">AI Generates</h3>
@@ -146,8 +146,8 @@ export default function Landing() {
                   Our AI processes your request and creates high-quality video content
                 </p>
               </div>
-              <div className="text-center">
-                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
+              <div className="text-center animate-fade-in" style={{ animationDelay: '0.3s' }}>
+                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl transition-transform hover:scale-110 hover:rotate-12">
                   3
                 </div>
                 <h3 className="mb-2 text-lg font-semibold">Download & Share</h3>
@@ -159,7 +159,7 @@ export default function Landing() {
           </div>
 
           {/* Use Cases */}
-          <div className="mt-32">
+          <div className="mt-32 animate-fade-in">
             <div className="text-center mb-16">
               <h2 className="text-3xl sm:text-4xl font-semibold mb-4">Perfect For</h2>
               <p className="text-muted-foreground max-w-2xl mx-auto">
@@ -167,22 +167,22 @@ export default function Landing() {
               </p>
             </div>
             <div className="grid gap-6 sm:grid-cols-3">
-              <div className="p-8 rounded-2xl bg-card border border-border">
-                <Zap className="h-8 w-8 text-primary mb-4" />
+              <div className="group p-8 rounded-2xl bg-card border border-border transition-all hover:border-primary/30 hover:shadow-lg hover:scale-105 animate-fade-in" style={{ animationDelay: '0.1s' }}>
+                <Zap className="h-8 w-8 text-primary mb-4 transition-transform group-hover:scale-110 group-hover:rotate-12" />
                 <h3 className="mb-3 text-lg font-semibold">Content Creators</h3>
                 <p className="text-sm text-muted-foreground">
                   Generate engaging videos for social media, YouTube, or your blog in minutes
                 </p>
               </div>
-              <div className="p-8 rounded-2xl bg-card border border-border">
-                <Users className="h-8 w-8 text-primary mb-4" />
+              <div className="group p-8 rounded-2xl bg-card border border-border transition-all hover:border-primary/30 hover:shadow-lg hover:scale-105 animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                <Users className="h-8 w-8 text-primary mb-4 transition-transform group-hover:scale-110 group-hover:rotate-12" />
                 <h3 className="mb-3 text-lg font-semibold">Marketing Teams</h3>
                 <p className="text-sm text-muted-foreground">
                   Create promotional videos, ads, and marketing content at scale
                 </p>
               </div>
-              <div className="p-8 rounded-2xl bg-card border border-border">
-                <Shield className="h-8 w-8 text-primary mb-4" />
+              <div className="group p-8 rounded-2xl bg-card border border-border transition-all hover:border-primary/30 hover:shadow-lg hover:scale-105 animate-fade-in" style={{ animationDelay: '0.3s' }}>
+                <Shield className="h-8 w-8 text-primary mb-4 transition-transform group-hover:scale-110 group-hover:rotate-12" />
                 <h3 className="mb-3 text-lg font-semibold">Businesses</h3>
                 <p className="text-sm text-muted-foreground">
                   Produce product demos, training videos, and internal communications
@@ -192,7 +192,7 @@ export default function Landing() {
           </div>
 
           {/* FAQ Section */}
-          <div className="mt-32 max-w-3xl mx-auto">
+          <div className="mt-32 max-w-3xl mx-auto animate-fade-in">
             <div className="text-center mb-12">
               <h2 className="text-3xl sm:text-4xl font-semibold mb-4">Frequently Asked Questions</h2>
               <p className="text-muted-foreground">
@@ -252,7 +252,7 @@ export default function Landing() {
           </div>
 
           {/* CTA Section */}
-          <div className="mt-32 mb-20 text-center p-12 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
+          <div className="mt-32 mb-20 text-center p-12 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20 animate-fade-in animate-pulse-glow">
             <h2 className="text-3xl sm:text-4xl font-semibold mb-4">
               Ready to Create Amazing Videos?
             </h2>
@@ -262,7 +262,7 @@ export default function Landing() {
             <Button 
               size="lg"
               onClick={() => navigate(user ? '/dashboard?tab=chat' : '/auth')}
-              className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium text-base h-12 px-8 rounded-full"
+              className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium text-base h-12 px-8 rounded-full hover:scale-105 transition-transform"
             >
               Get Started Now
               <ArrowRight className="ml-2 h-4 w-4" />
