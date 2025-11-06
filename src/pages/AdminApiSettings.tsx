@@ -1,32 +1,12 @@
-import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Key, Loader2, CheckCircle2 } from 'lucide-react';
+import { Key, Settings } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function AdminApiSettings() {
-  const [kieApiKey, setKieApiKey] = useState('');
-  const [isUpdating, setIsUpdating] = useState(false);
-
-  const handleUpdateKieApiKey = async () => {
-    if (!kieApiKey.trim()) {
-      toast.error('Please enter a valid KIE AI API key');
-      return;
-    }
-
-    setIsUpdating(true);
-    try {
-      // The secret update will be handled by the secrets tool
-      // For now, show a message to the user
-      toast.info('To update the KIE AI API key, please use the button below to securely update the secret.');
-    } catch (error: any) {
-      toast.error(`Failed to update API key: ${error.message}`);
-    } finally {
-      setIsUpdating(false);
-    }
+  const handleUpdateKieApiKey = () => {
+    toast.info('Please enter your new KIE AI API key in the form below');
   };
 
   return (
@@ -55,40 +35,24 @@ export default function AdminApiSettings() {
         <CardContent className="space-y-6 pt-6">
           <Alert>
             <AlertDescription>
-              For security reasons, the current API key value is not displayed. Enter a new key below to update it.
+              For security reasons, the current API key value is not displayed. Click the button below to securely update it.
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-3">
-            <Label htmlFor="kie-api-key" className="text-base font-medium">
-              KIE AI API Key
-            </Label>
-            <Input
-              id="kie-api-key"
-              type="password"
-              placeholder="Enter new KIE AI API key"
-              value={kieApiKey}
-              onChange={(e) => setKieApiKey(e.target.value)}
-              className="h-12 text-base"
-            />
+          <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
               This key is used to authenticate requests to the KIE AI video generation service.
             </p>
+            
+            <Button
+              onClick={handleUpdateKieApiKey}
+              size="lg"
+              className="w-full shadow-md"
+            >
+              <Settings className="h-5 w-5 mr-2" />
+              Update KIE AI API Key
+            </Button>
           </div>
-
-          <Button
-            onClick={handleUpdateKieApiKey}
-            disabled={isUpdating || !kieApiKey.trim()}
-            size="lg"
-            className="w-full shadow-md"
-          >
-            {isUpdating ? (
-              <Loader2 className="h-5 w-5 animate-spin mr-2" />
-            ) : (
-              <CheckCircle2 className="h-5 w-5 mr-2" />
-            )}
-            Update KIE AI API Key
-          </Button>
         </CardContent>
       </Card>
     </div>
