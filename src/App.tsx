@@ -14,6 +14,7 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminPayments from "./pages/AdminPayments";
 import AdminTransactions from "./pages/AdminTransactions";
 import AdminPendingPayments from "./pages/AdminPendingPayments";
+import AdminApiSettings from "./pages/AdminApiSettings";
 import Pricing from "./pages/Pricing";
 import NotFound from "./pages/NotFound";
 
@@ -90,6 +91,14 @@ const App = () => (
               element={
                 <ProtectedRoute requireAdmin>
                   <AdminPendingPayments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/api-settings"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AdminApiSettings />
                 </ProtectedRoute>
               }
             />

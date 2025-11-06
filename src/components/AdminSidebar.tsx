@@ -1,4 +1,4 @@
-import { LayoutDashboard, DollarSign, LogOut, Users, CreditCard, Receipt, Settings, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, DollarSign, LogOut, Users, CreditCard, Receipt, Settings, ChevronDown, Key } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Sidebar,
@@ -22,6 +22,7 @@ const mainMenuItems = [
   { title: 'Dashboard', url: '/admin', icon: LayoutDashboard },
   { title: 'Plans', url: '/admin/plans', icon: DollarSign },
   { title: 'Users', url: '/admin/users', icon: Users },
+  { title: 'API Settings', url: '/admin/api-settings', icon: Key },
 ];
 
 const paymentMenuItems = [
