@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { Sparkles, Video, ArrowRight } from 'lucide-react';
+import { Sparkles, Video, ArrowRight, Zap, Users, Shield } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 export default function Landing() {
   const navigate = useNavigate();
@@ -105,14 +106,222 @@ export default function Landing() {
               </p>
             </div>
           </div>
+
+          {/* How It Works */}
+          <div className="mt-32">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4">How It Works</h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                Create professional videos in three simple steps
+              </p>
+            </div>
+            <div className="grid gap-8 sm:grid-cols-3">
+              <div className="text-center">
+                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
+                  1
+                </div>
+                <h3 className="mb-2 text-lg font-semibold">Describe Your Vision</h3>
+                <p className="text-sm text-muted-foreground">
+                  Simply type what you want to create in natural language
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
+                  2
+                </div>
+                <h3 className="mb-2 text-lg font-semibold">AI Generates</h3>
+                <p className="text-sm text-muted-foreground">
+                  Our AI processes your request and creates high-quality video content
+                </p>
+              </div>
+              <div className="text-center">
+                <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-xl">
+                  3
+                </div>
+                <h3 className="mb-2 text-lg font-semibold">Download & Share</h3>
+                <p className="text-sm text-muted-foreground">
+                  Get your video in minutes and share it anywhere
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Use Cases */}
+          <div className="mt-32">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4">Perfect For</h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                MayoGen adapts to your creative needs
+              </p>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-3">
+              <div className="p-8 rounded-2xl bg-card border border-border">
+                <Zap className="h-8 w-8 text-primary mb-4" />
+                <h3 className="mb-3 text-lg font-semibold">Content Creators</h3>
+                <p className="text-sm text-muted-foreground">
+                  Generate engaging videos for social media, YouTube, or your blog in minutes
+                </p>
+              </div>
+              <div className="p-8 rounded-2xl bg-card border border-border">
+                <Users className="h-8 w-8 text-primary mb-4" />
+                <h3 className="mb-3 text-lg font-semibold">Marketing Teams</h3>
+                <p className="text-sm text-muted-foreground">
+                  Create promotional videos, ads, and marketing content at scale
+                </p>
+              </div>
+              <div className="p-8 rounded-2xl bg-card border border-border">
+                <Shield className="h-8 w-8 text-primary mb-4" />
+                <h3 className="mb-3 text-lg font-semibold">Businesses</h3>
+                <p className="text-sm text-muted-foreground">
+                  Produce product demos, training videos, and internal communications
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* FAQ Section */}
+          <div className="mt-32 max-w-3xl mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl sm:text-4xl font-semibold mb-4">Frequently Asked Questions</h2>
+              <p className="text-muted-foreground">
+                Everything you need to know about MayoGen
+              </p>
+            </div>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="item-1">
+                <AccordionTrigger className="text-left">
+                  What is MayoGen?
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  MayoGen is an AI-powered video generation platform that transforms your text descriptions into professional-quality videos. Simply describe what you want, and our AI brings it to life.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-2">
+                <AccordionTrigger className="text-left">
+                  How long does it take to generate a video?
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  Most videos are generated within 2-5 minutes, depending on the complexity and length of your request. You'll receive a notification when your video is ready.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-3">
+                <AccordionTrigger className="text-left">
+                  Do I need video editing experience?
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  No! That's the beauty of MayoGen. You don't need any video editing skills or technical knowledge. Just describe your vision in plain language, and our AI handles the rest.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-4">
+                <AccordionTrigger className="text-left">
+                  What formats are supported?
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  MayoGen generates videos in high-quality MP4 format, which is compatible with all major platforms including YouTube, Instagram, TikTok, and more.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-5">
+                <AccordionTrigger className="text-left">
+                  Can I use the videos commercially?
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  Yes! All videos generated with MayoGen can be used for commercial purposes. You retain full rights to the content you create.
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="item-6">
+                <AccordionTrigger className="text-left">
+                  What if I'm not satisfied with the result?
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  You can refine your prompts and generate new versions until you're happy with the result. Our AI learns from your feedback to create better videos.
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
+
+          {/* CTA Section */}
+          <div className="mt-32 text-center p-12 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
+            <h2 className="text-3xl sm:text-4xl font-semibold mb-4">
+              Ready to Create Amazing Videos?
+            </h2>
+            <p className="text-muted-foreground mb-8 max-w-2xl mx-auto">
+              Join thousands of creators using AI to bring their ideas to life
+            </p>
+            <Button 
+              size="lg"
+              onClick={() => navigate(user ? '/dashboard?tab=chat' : '/auth')}
+              className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium text-base h-12 px-8 rounded-full"
+            >
+              Get Started Now
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border mt-20">
-        <div className="container mx-auto px-6 py-8">
-          <div className="text-center text-sm text-muted-foreground">
-            © 2025 MayoGen. Powered by AI.
+      {/* Enhanced Footer */}
+      <footer className="border-t border-border mt-20 bg-secondary/30">
+        <div className="container mx-auto px-6 py-12">
+          <div className="grid gap-8 sm:grid-cols-4 mb-8">
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+                  <Video className="h-4 w-4 text-white" />
+                </div>
+                <span className="text-lg font-semibold">MayoGen</span>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                AI-powered video generation platform. Transform ideas into professional videos.
+              </p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4">Product</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <button onClick={() => navigate('/pricing')} className="hover:text-foreground transition-colors">
+                    Pricing
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => navigate('/dashboard?tab=chat')} className="hover:text-foreground transition-colors">
+                    Dashboard
+                  </button>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4">Resources</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <a href="#faq" className="hover:text-foreground transition-colors">
+                    FAQ
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-foreground transition-colors">
+                    How It Works
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4">Legal</h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <a href="#" className="hover:text-foreground transition-colors">
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground transition-colors">
+                    Terms of Service
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div className="pt-8 border-t border-border text-center text-sm text-muted-foreground">
+            © 2025 MayoGen. All rights reserved. Powered by AI.
           </div>
         </div>
       </footer>
