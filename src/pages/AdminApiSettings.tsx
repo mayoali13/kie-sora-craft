@@ -1,14 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
-import { Key, Settings } from 'lucide-react';
+import { Key } from 'lucide-react';
 
 export default function AdminApiSettings() {
-  const handleUpdateKieApiKey = () => {
-    toast.info('Please enter your new KIE AI API key in the form below');
-  };
 
   return (
     <div className="container mx-auto p-8 space-y-8">
@@ -50,15 +45,6 @@ export default function AdminApiSettings() {
                 For security reasons, the actual key value is hidden. This key is used to authenticate requests to the KIE AI video generation service.
               </p>
             </div>
-            
-            <Button
-              onClick={handleUpdateKieApiKey}
-              size="lg"
-              className="w-full shadow-md"
-            >
-              <Settings className="h-5 w-5 mr-2" />
-              Update API Key
-            </Button>
           </div>
         </CardContent>
       </Card>
