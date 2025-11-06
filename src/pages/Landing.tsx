@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Sparkles, Video, ArrowRight, Zap, Users, Shield } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import heroBg from '@/assets/hero-bg.jpg';
 
 export default function Landing() {
   const navigate = useNavigate();
@@ -40,70 +41,81 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* Hero section - Gemini style */}
-      <main className="container mx-auto px-6">
-        <div className="mx-auto max-w-4xl pt-32 pb-20 text-center">
-          {/* Badge */}
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-sm font-medium animate-fade-in">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <span className="text-foreground">AI Video Generation</span>
-          </div>
-          
-          {/* Main headline */}
-          <h1 className="mb-6 text-5xl sm:text-7xl font-light tracking-tight leading-tight animate-fade-in text-foreground">
-            Create videos with{' '}
-            <span className="font-semibold bg-gradient-primary bg-clip-text text-transparent">
-              AI
-            </span>
-          </h1>
-          
-          {/* Subheadline */}
-          <p className="mb-10 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed animate-fade-in font-light">
-            Transform your ideas into professional videos. Just describe what you want, and let AI bring it to life.
-          </p>
+      {/* Hero section with eye-catching background */}
+      <main className="relative overflow-hidden">
+        {/* Background Image with Overlay */}
+        <div className="absolute inset-0 z-0">
+          <div 
+            className="absolute inset-0 bg-cover bg-center opacity-20"
+            style={{ backgroundImage: `url(${heroBg})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/60 to-background" />
+        </div>
 
-          {/* CTA */}
-          <div className="flex flex-col sm:flex-row gap-3 justify-center animate-fade-in">
-            <Button 
-              size="lg"
-              onClick={() => navigate(user ? '/dashboard?tab=chat' : '/auth')}
-              className="bg-primary hover:bg-primary/90 text-white shadow-sm font-medium text-base h-12 px-6 rounded-full"
-            >
-              Try MayoGen
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="mx-auto max-w-4xl pt-32 pb-20 text-center">
+            {/* Badge */}
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-secondary/80 backdrop-blur-sm px-4 py-2 text-sm font-medium animate-fade-in border border-primary/20">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span className="text-foreground">AI Video Generation</span>
+            </div>
+            
+            {/* Main headline with enhanced styling */}
+            <h1 className="mb-6 text-5xl sm:text-7xl font-light tracking-tight leading-tight animate-fade-in text-foreground drop-shadow-lg">
+              Create videos with{' '}
+              <span className="font-semibold bg-gradient-primary bg-clip-text text-transparent">
+                AI
+              </span>
+            </h1>
+            
+            {/* Subheadline */}
+            <p className="mb-10 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed animate-fade-in font-light">
+              Transform your ideas into professional videos. Just describe what you want, and let AI bring it to life.
+            </p>
 
-          {/* Features - minimal cards */}
-          <div className="mt-32 grid gap-6 sm:grid-cols-3 text-left">
-            <div className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all">
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                <Video className="h-5 w-5 text-primary" />
-              </div>
-              <h3 className="mb-2 text-base font-semibold">AI-Powered</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Advanced AI models generate high-quality videos from your descriptions
-              </p>
+            {/* CTA */}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center animate-fade-in">
+              <Button 
+                size="lg"
+                onClick={() => navigate(user ? '/dashboard?tab=chat' : '/auth')}
+                className="bg-primary hover:bg-primary/90 text-white shadow-lg font-medium text-base h-12 px-6 rounded-full hover:shadow-xl transition-all hover:scale-105"
+              >
+                Try MayoGen
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </div>
 
-            <div className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all">
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                <Sparkles className="h-5 w-5 text-primary" />
+            {/* Features - minimal cards */}
+            <div className="mt-32 grid gap-6 sm:grid-cols-3 text-left">
+              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg">
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <Video className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="mb-2 text-base font-semibold">AI-Powered</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Advanced AI models generate high-quality videos from your descriptions
+                </p>
               </div>
-              <h3 className="mb-2 text-base font-semibold">Fast Generation</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Create professional videos in minutes with simple text prompts
-              </p>
-            </div>
 
-            <div className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/30 transition-all">
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                <ArrowRight className="h-5 w-5 text-primary" />
+              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg">
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="mb-2 text-base font-semibold">Fast Generation</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Create professional videos in minutes with simple text prompts
+                </p>
               </div>
-              <h3 className="mb-2 text-base font-semibold">Easy to Use</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                No video editing skills required—just describe your vision
-              </p>
+
+              <div className="group p-6 rounded-2xl bg-card/80 backdrop-blur-sm border border-border hover:border-primary/30 transition-all hover:shadow-lg">
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <ArrowRight className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="mb-2 text-base font-semibold">Easy to Use</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  No video editing skills required—just describe your vision
+                </p>
+              </div>
             </div>
           </div>
 
@@ -240,7 +252,7 @@ export default function Landing() {
           </div>
 
           {/* CTA Section */}
-          <div className="mt-32 text-center p-12 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
+          <div className="mt-32 mb-20 text-center p-12 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
             <h2 className="text-3xl sm:text-4xl font-semibold mb-4">
               Ready to Create Amazing Videos?
             </h2>
