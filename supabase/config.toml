@@ -33,3 +33,6 @@ verify_jwt = false
 [functions.verify-admin]
 verify_jwt = true
 
+[functions.update-api-key]
+verify_jwt = true
+
