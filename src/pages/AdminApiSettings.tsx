@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Key, Settings } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function AdminApiSettings() {
   const handleUpdateKieApiKey = () => {
@@ -33,16 +34,22 @@ export default function AdminApiSettings() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6 pt-6">
-          <Alert>
-            <AlertDescription>
-              For security reasons, the current API key value is not displayed. Click the button below to securely update it.
-            </AlertDescription>
-          </Alert>
-
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              This key is used to authenticate requests to the KIE AI video generation service.
-            </p>
+            <div className="space-y-3">
+              <Label htmlFor="current-key" className="text-base font-medium">
+                Current KIE AI API Key
+              </Label>
+              <Input
+                id="current-key"
+                type="password"
+                value="••••••••••••••••••••"
+                disabled
+                className="h-12 text-base bg-muted"
+              />
+              <p className="text-sm text-muted-foreground">
+                For security reasons, the actual key value is hidden. This key is used to authenticate requests to the KIE AI video generation service.
+              </p>
+            </div>
             
             <Button
               onClick={handleUpdateKieApiKey}
@@ -50,7 +57,7 @@ export default function AdminApiSettings() {
               className="w-full shadow-md"
             >
               <Settings className="h-5 w-5 mr-2" />
-              Update KIE AI API Key
+              Update API Key
             </Button>
           </div>
         </CardContent>
