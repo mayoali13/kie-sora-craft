@@ -675,36 +675,42 @@ export default function AdminUsers() {
                             {video.state === 'completed' && video.result_urls && video.result_urls.length > 0 ? (
                               <div>
                                 <Label className="text-xs text-muted-foreground">Generated Videos:</Label>
-                                <div className="mt-2 space-y-2">
+                                <div className="mt-2 space-y-3">
                                   {video.result_urls.map((url, index) => (
-                                    <div key={index} className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
-                                      <Video className="h-4 w-4 text-primary" />
-                                      <div className="flex-1 min-w-0">
+                                    <div key={index} className="space-y-2">
+                                      <div className="flex items-center justify-between">
                                         <p className="text-sm font-medium">Video {index + 1}</p>
-                                        <p className="text-xs text-muted-foreground truncate">{url}</p>
+                                        <div className="flex gap-2">
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => window.open(url, '_blank')}
+                                          >
+                                            Open in New Tab
+                                          </Button>
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                              navigator.clipboard.writeText(url);
+                                              toast({
+                                                title: 'Copied!',
+                                                description: 'Video URL copied to clipboard',
+                                              });
+                                            }}
+                                          >
+                                            Copy URL
+                                          </Button>
+                                        </div>
                                       </div>
-                                      <div className="flex gap-2">
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() => window.open(url, '_blank')}
-                                        >
-                                          Open
-                                        </Button>
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() => {
-                                            navigator.clipboard.writeText(url);
-                                            toast({
-                                              title: 'Copied!',
-                                              description: 'Video URL copied to clipboard',
-                                            });
-                                          }}
-                                        >
-                                          Copy URL
-                                        </Button>
-                                      </div>
+                                      <video 
+                                        controls 
+                                        className="w-full rounded-lg border"
+                                        preload="metadata"
+                                      >
+                                        <source src={url} type="video/mp4" />
+                                        Your browser does not support the video tag.
+                                      </video>
                                     </div>
                                   ))}
                                 </div>
