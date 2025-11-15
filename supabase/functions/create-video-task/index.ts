@@ -164,6 +164,8 @@ serve(async (req) => {
         
         // Provide user-friendly error message
         let errorMsg = result.msg || 'Unknown error';
+        // Replace OpenAI with MayoGenAI in error messages
+        errorMsg = errorMsg.replace(/OpenAI/gi, 'MayoGenAI');
         if (result.code === 402) {
           errorMsg = 'KIE.ai account has insufficient credits. Please top up your KIE.ai account.';
         }
