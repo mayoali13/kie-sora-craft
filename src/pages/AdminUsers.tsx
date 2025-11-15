@@ -6,13 +6,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Coins, Crown, Plus, Minus, Ban, Trash2, Edit, Mail, CheckCircle, XCircle } from 'lucide-react';
+import { Coins, Crown, Plus, Minus, Ban, Trash2, Edit, Mail, CheckCircle, XCircle, Video, Eye } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/AdminSidebar';
 import { z } from 'zod';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { format } from 'date-fns';
 
 interface Profile {
   id: string;
@@ -29,6 +32,15 @@ interface PricingPlan {
   price: number;
 }
 
+interface VideoTask {
+  id: string;
+  project_name: string;
+  prompt: string;
+  state: string;
+  created_at: string;
+  generation_type: string;
+}
+
 const emailSchema = z.string().email({ message: "Invalid email address" }).max(255, { message: "Email must be less than 255 characters" });
 
 export default function AdminUsers() {
@@ -40,11 +52,15 @@ export default function AdminUsers() {
   const [selectedPlan, setSelectedPlan] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [videoCounts, setVideoCounts] = useState<Record<string, number>>({});
+  const [selectedUserVideos, setSelectedUserVideos] = useState<VideoTask[]>([]);
+  const [videoHistoryOpen, setVideoHistoryOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     loadProfiles();
     loadPricingPlans();
+    loadVideoCounts();
   }, []);
 
   const loadProfiles = async () => {
@@ -80,6 +96,46 @@ export default function AdminUsers() {
       setPricingPlans(data || []);
     } catch (error) {
       console.error('Error loading pricing plans:', error);
+    }
+  };
+
+  const loadVideoCounts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('generation_tasks')
+        .select('user_id');
+
+      if (error) throw error;
+
+      const counts: Record<string, number> = {};
+      data?.forEach((task) => {
+        counts[task.user_id] = (counts[task.user_id] || 0) + 1;
+      });
+
+      setVideoCounts(counts);
+    } catch (error) {
+      console.error('Error loading video counts:', error);
+    }
+  };
+
+  const loadUserVideoHistory = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('generation_tasks')
+        .select('id, project_name, prompt, state, created_at, generation_type')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setSelectedUserVideos(data || []);
+      setVideoHistoryOpen(true);
+    } catch (error) {
+      console.error('Error loading user video history:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to load video history',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -288,6 +344,10 @@ export default function AdminUsers() {
                             <Crown className="h-3 w-3" />
                             {profile.plan}
                           </Badge>
+                          <Badge variant="outline" className="flex items-center gap-1">
+                            <Video className="h-3 w-3" />
+                            {videoCounts[profile.id] || 0} videos
+                          </Badge>
                         </div>
                       </div>
                     </CardHeader>
@@ -459,6 +519,19 @@ export default function AdminUsers() {
                         </Dialog>
 
                         {/* Ban/Unban */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedUser(profile);
+                            loadUserVideoHistory(profile.id);
+                          }}
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Video History
+                        </Button>
+
+                        {/* Ban/Unban */}
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button
@@ -526,6 +599,62 @@ export default function AdminUsers() {
               </div>
             )}
           </div>
+
+          {/* Video History Dialog */}
+          <Dialog open={videoHistoryOpen} onOpenChange={setVideoHistoryOpen}>
+            <DialogContent className="max-w-4xl max-h-[80vh]">
+              <DialogHeader>
+                <DialogTitle>Video Generation History</DialogTitle>
+                <DialogDescription>
+                  {selectedUser ? `All video generations for ${selectedUser.email}` : 'Video generation history'}
+                </DialogDescription>
+              </DialogHeader>
+              <ScrollArea className="h-[500px] pr-4">
+                {selectedUserVideos.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No video generations found for this user.
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Project</TableHead>
+                        <TableHead>Prompt</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Created</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {selectedUserVideos.map((video) => (
+                        <TableRow key={video.id}>
+                          <TableCell className="font-medium">{video.project_name}</TableCell>
+                          <TableCell className="max-w-xs truncate">{video.prompt}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{video.generation_type}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={
+                                video.state === 'completed' ? 'default' : 
+                                video.state === 'failed' ? 'destructive' : 
+                                'secondary'
+                              }
+                            >
+                              {video.state}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground whitespace-nowrap">
+                            {format(new Date(video.created_at), 'MMM d, yyyy HH:mm')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </ScrollArea>
+            </DialogContent>
+          </Dialog>
         </main>
       </div>
     </SidebarProvider>
