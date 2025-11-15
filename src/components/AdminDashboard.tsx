@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, DollarSign, TrendingUp, CreditCard } from 'lucide-react';
+import { Users, DollarSign, TrendingUp, CreditCard, Video } from 'lucide-react';
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
 
 export function AdminDashboard() {
   const { data: stats } = useQuery({
@@ -12,11 +15,13 @@ export function AdminDashboard() {
       const [
         { count: usersCount },
         { data: transactions },
-        { data: plans }
+        { data: plans },
+        { count: videosCount }
       ] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('payment_transactions').select('*'),
-        supabase.from('pricing_plans').select('*')
+        supabase.from('pricing_plans').select('*'),
+        supabase.from('generation_tasks').select('*', { count: 'exact', head: true })
       ]);
 
       const totalRevenue = transactions?.reduce((sum, tx) => 
@@ -38,8 +43,31 @@ export function AdminDashboard() {
         transactionsCount: transactions?.length || 0,
         totalRevenue,
         byMethod,
-        byStatus
+        byStatus,
+        videosCount: videosCount || 0
       };
+    }
+  });
+
+  const { data: recentVideos } = useQuery({
+    queryKey: ['admin-recent-videos'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('generation_tasks')
+        .select(`
+          id,
+          project_name,
+          prompt,
+          state,
+          created_at,
+          generation_type,
+          profiles!generation_tasks_user_id_fkey (email)
+        `)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      return data;
     }
   });
 
@@ -90,6 +118,16 @@ export function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">${stats?.totalRevenue.toFixed(2) || '0.00'}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Videos</CardTitle>
+            <Video className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.videosCount || 0}</div>
           </CardContent>
         </Card>
 
@@ -169,6 +207,54 @@ export function AdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Video Generations</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>User</TableHead>
+                <TableHead>Project</TableHead>
+                <TableHead>Prompt</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Created</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {recentVideos?.map((video) => (
+                <TableRow key={video.id}>
+                  <TableCell className="font-medium">
+                    {(video.profiles as any)?.email || 'N/A'}
+                  </TableCell>
+                  <TableCell>{video.project_name}</TableCell>
+                  <TableCell className="max-w-xs truncate">{video.prompt}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{video.generation_type}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge 
+                      variant={
+                        video.state === 'completed' ? 'default' : 
+                        video.state === 'failed' ? 'destructive' : 
+                        'secondary'
+                      }
+                    >
+                      {video.state}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {format(new Date(video.created_at), 'MMM d, yyyy HH:mm')}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }
