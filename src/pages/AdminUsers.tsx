@@ -39,6 +39,10 @@ interface VideoTask {
   state: string;
   created_at: string;
   generation_type: string;
+  result_urls: string[] | null;
+  source_image_url: string | null;
+  aspect_ratio: string;
+  n_frames: string;
 }
 
 const emailSchema = z.string().email({ message: "Invalid email address" }).max(255, { message: "Email must be less than 255 characters" });
@@ -122,7 +126,7 @@ export default function AdminUsers() {
     try {
       const { data, error } = await supabase
         .from('generation_tasks')
-        .select('id, project_name, prompt, state, created_at, generation_type')
+        .select('id, project_name, prompt, state, created_at, generation_type, result_urls, source_image_url, aspect_ratio, n_frames')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
@@ -602,55 +606,123 @@ export default function AdminUsers() {
 
           {/* Video History Dialog */}
           <Dialog open={videoHistoryOpen} onOpenChange={setVideoHistoryOpen}>
-            <DialogContent className="max-w-4xl max-h-[80vh]">
+            <DialogContent className="max-w-6xl max-h-[85vh]">
               <DialogHeader>
                 <DialogTitle>Video Generation History</DialogTitle>
                 <DialogDescription>
-                  {selectedUser ? `All video generations for ${selectedUser.email}` : 'Video generation history'}
+                  {selectedUser ? `All video generations for ${selectedUser.email} - Total: ${selectedUserVideos.length} videos` : 'Video generation history'}
                 </DialogDescription>
               </DialogHeader>
-              <ScrollArea className="h-[500px] pr-4">
+              <ScrollArea className="h-[600px] pr-4">
                 {selectedUserVideos.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     No video generations found for this user.
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Project</TableHead>
-                        <TableHead>Prompt</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {selectedUserVideos.map((video) => (
-                        <TableRow key={video.id}>
-                          <TableCell className="font-medium">{video.project_name}</TableCell>
-                          <TableCell className="max-w-xs truncate">{video.prompt}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{video.generation_type}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge 
-                              variant={
-                                video.state === 'completed' ? 'default' : 
-                                video.state === 'failed' ? 'destructive' : 
-                                'secondary'
-                              }
-                            >
-                              {video.state}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground whitespace-nowrap">
-                            {format(new Date(video.created_at), 'MMM d, yyyy HH:mm')}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <div className="space-y-4">
+                    {selectedUserVideos.map((video) => (
+                      <Card key={video.id}>
+                        <CardHeader className="pb-3">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <CardTitle className="text-base">{video.project_name}</CardTitle>
+                              <CardDescription className="mt-1">
+                                {video.prompt}
+                              </CardDescription>
+                            </div>
+                            <div className="flex items-center gap-2 ml-4">
+                              <Badge variant="outline">{video.generation_type}</Badge>
+                              <Badge 
+                                variant={
+                                  video.state === 'completed' ? 'default' : 
+                                  video.state === 'failed' ? 'destructive' : 
+                                  'secondary'
+                                }
+                              >
+                                {video.state}
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="grid gap-3">
+                            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                              <span>Created: {format(new Date(video.created_at), 'MMM d, yyyy HH:mm')}</span>
+                              <span>Aspect Ratio: {video.aspect_ratio}</span>
+                              <span>Frames: {video.n_frames}</span>
+                            </div>
+
+                            {video.source_image_url && (
+                              <div>
+                                <Label className="text-xs text-muted-foreground">Source Image:</Label>
+                                <div className="mt-1 flex items-center gap-2">
+                                  <img 
+                                    src={video.source_image_url} 
+                                    alt="Source" 
+                                    className="h-20 w-auto rounded border"
+                                  />
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => window.open(video.source_image_url!, '_blank')}
+                                  >
+                                    View Full
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+
+                            {video.state === 'completed' && video.result_urls && video.result_urls.length > 0 ? (
+                              <div>
+                                <Label className="text-xs text-muted-foreground">Generated Videos:</Label>
+                                <div className="mt-2 space-y-2">
+                                  {video.result_urls.map((url, index) => (
+                                    <div key={index} className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                                      <Video className="h-4 w-4 text-primary" />
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium">Video {index + 1}</p>
+                                        <p className="text-xs text-muted-foreground truncate">{url}</p>
+                                      </div>
+                                      <div className="flex gap-2">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => window.open(url, '_blank')}
+                                        >
+                                          Open
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            navigator.clipboard.writeText(url);
+                                            toast({
+                                              title: 'Copied!',
+                                              description: 'Video URL copied to clipboard',
+                                            });
+                                          }}
+                                        >
+                                          Copy URL
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : video.state === 'failed' ? (
+                              <div className="p-3 bg-destructive/10 rounded-lg text-sm text-destructive">
+                                Video generation failed
+                              </div>
+                            ) : (
+                              <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
+                                Video is being generated...
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 )}
               </ScrollArea>
             </DialogContent>
