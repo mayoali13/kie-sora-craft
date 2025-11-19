@@ -36,3 +36,6 @@ verify_jwt = true
 [functions.update-api-key]
 verify_jwt = true
 
+[functions.process-referral]
+verify_jwt = true
+

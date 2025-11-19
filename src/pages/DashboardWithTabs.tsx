@@ -4,9 +4,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Video, MessageSquare, LogOut, Coins, Shield } from 'lucide-react';
+import { Video, MessageSquare, LogOut, Coins, Shield, Users } from 'lucide-react';
 import Dashboard from './Dashboard';
 import ChatPage from './ChatPage';
+import { ReferralSection } from '@/components/ReferralSection';
 
 export default function DashboardWithTabs() {
   const { user, signOut } = useAuth();
@@ -101,17 +102,27 @@ export default function DashboardWithTabs() {
             <TabsList className="h-10 md:h-11 bg-muted/50 rounded-full mx-auto w-full md:w-fit px-1">
               <TabsTrigger 
                 value="chat" 
-                className="rounded-full flex-1 md:flex-none md:px-6 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                className="rounded-full flex-1 md:flex-none md:px-4 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <MessageSquare className="h-4 w-4 mr-2" />
-                AI Chat
+                <span className="hidden sm:inline">AI Chat</span>
+                <span className="sm:hidden">Chat</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="videos" 
-                className="rounded-full flex-1 md:flex-none md:px-6 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                className="rounded-full flex-1 md:flex-none md:px-4 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <Video className="h-4 w-4 mr-2" />
-                Video Creation
+                <span className="hidden sm:inline">Video Creation</span>
+                <span className="sm:hidden">Videos</span>
+              </TabsTrigger>
+              <TabsTrigger 
+                value="referral" 
+                className="rounded-full flex-1 md:flex-none md:px-4 text-sm md:text-base data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              >
+                <Users className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Referral</span>
+                <span className="sm:hidden">Refer</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -122,6 +133,19 @@ export default function DashboardWithTabs() {
       <main className="flex-1 overflow-hidden">
         {activeTab === 'videos' && <Dashboard />}
         {activeTab === 'chat' && <ChatPage />}
+        {activeTab === 'referral' && (
+          <div className="h-full overflow-auto">
+            <div className="max-w-5xl mx-auto p-6">
+              <div className="mb-8">
+                <h2 className="text-3xl font-bold mb-2">Referral Program</h2>
+                <p className="text-muted-foreground">
+                  Invite friends and earn 50 coins when they make their first purchase
+                </p>
+              </div>
+              <ReferralSection />
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

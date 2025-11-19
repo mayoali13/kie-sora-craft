@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,8 @@ const authSchema = z.object({
 });
 
 export default function Auth() {
+  const [searchParams] = useSearchParams();
+  const referralCode = searchParams.get('ref');
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +29,12 @@ export default function Auth() {
   const { signIn, signUp, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (referralCode) {
+      setActiveTab('signup');
+    }
+  }, [referralCode]);
 
   useEffect(() => {
     if (user) {
@@ -60,10 +68,27 @@ export default function Auth() {
           description: 'Successfully signed in.',
         });
       } else {
-        await signUp(email, password);
+        const { error } = await signUp(email, password);
+        if (error) throw error;
+        
+        // Process referral code if provided
+        if (referralCode) {
+          const { data: { user: newUser } } = await supabase.auth.getUser();
+          if (newUser) {
+            try {
+              await supabase.functions.invoke('process-referral', {
+                body: { referralCode, newUserId: newUser.id }
+              });
+            } catch (refError) {
+              console.error('Referral processing error:', refError);
+              // Don't block signup if referral fails
+            }
+          }
+        }
+        
         toast({
           title: 'Account created!',
-          description: 'Welcome to MayoGen.',
+          description: referralCode ? 'Welcome to MayoGen! Referral applied.' : 'Welcome to MayoGen.',
         });
       }
       navigate('/dashboard?tab=chat');
