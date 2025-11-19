@@ -265,6 +265,7 @@ export type Database = {
       }
       pricing_plans: {
         Row: {
+          coins: number
           created_at: string
           currency: string
           display_order: number
@@ -277,6 +278,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          coins?: number
           created_at?: string
           currency?: string
           display_order?: number
@@ -289,6 +291,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          coins?: number
           created_at?: string
           currency?: string
           display_order?: number
