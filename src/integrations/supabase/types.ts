@@ -311,8 +311,8 @@ export type Database = {
           id: string
           plan: string
           plan_id: string | null
+          referral_balance: number | null
           referral_code: string | null
-          referral_earnings: number | null
           referred_by: string | null
           status: string | null
         }
@@ -324,8 +324,8 @@ export type Database = {
           id: string
           plan?: string
           plan_id?: string | null
+          referral_balance?: number | null
           referral_code?: string | null
-          referral_earnings?: number | null
           referred_by?: string | null
           status?: string | null
         }
@@ -337,8 +337,8 @@ export type Database = {
           id?: string
           plan?: string
           plan_id?: string | null
+          referral_balance?: number | null
           referral_code?: string | null
-          referral_earnings?: number | null
           referred_by?: string | null
           status?: string | null
         }
@@ -388,30 +388,30 @@ export type Database = {
       }
       referrals: {
         Row: {
+          commission_amount: number | null
           created_at: string | null
           id: string
           purchase_completed: boolean | null
           referred_id: string
           referrer_id: string
-          reward_amount: number | null
           rewarded_at: string | null
         }
         Insert: {
+          commission_amount?: number | null
           created_at?: string | null
           id?: string
           purchase_completed?: boolean | null
           referred_id: string
           referrer_id: string
-          reward_amount?: number | null
           rewarded_at?: string | null
         }
         Update: {
+          commission_amount?: number | null
           created_at?: string | null
           id?: string
           purchase_completed?: boolean | null
           referred_id?: string
           referrer_id?: string
-          reward_amount?: number | null
           rewarded_at?: string | null
         }
         Relationships: [
@@ -503,6 +503,60 @@ export type Database = {
         }
         Relationships: []
       }
+      withdrawals: {
+        Row: {
+          amount: number
+          id: string
+          notes: string | null
+          payment_details: Json | null
+          payment_method: string | null
+          processed_at: string | null
+          processed_by: string | null
+          requested_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          id?: string
+          notes?: string | null
+          payment_details?: Json | null
+          payment_method?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          requested_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          notes?: string | null
+          payment_details?: Json | null
+          payment_method?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          requested_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawals_processed_by_fkey"
+            columns: ["processed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "withdrawals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -513,6 +567,14 @@ export type Database = {
         Returns: boolean
       }
       admin_delete_user: { Args: { target_user_id: string }; Returns: boolean }
+      admin_process_withdrawal: {
+        Args: {
+          admin_notes?: string
+          new_status: string
+          withdrawal_id_param: string
+        }
+        Returns: boolean
+      }
       admin_update_user_coins: {
         Args: { new_coins: number; target_user_id: string }
         Returns: boolean
@@ -544,6 +606,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      request_withdrawal: {
+        Args: {
+          payment_details_param: Json
+          payment_method_param: string
+          withdrawal_amount: number
+        }
+        Returns: string
       }
     }
     Enums: {

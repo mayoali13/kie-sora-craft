@@ -1,4 +1,4 @@
-import { LayoutDashboard, DollarSign, LogOut, Users, CreditCard, Receipt, Settings, ChevronDown, Key } from 'lucide-react';
+import { LayoutDashboard, DollarSign, LogOut, Users, CreditCard, Receipt, Settings, ChevronDown, Key, Wallet } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Sidebar,
@@ -29,6 +29,7 @@ const paymentMenuItems = [
   { title: 'Settings', url: '/admin/payments', icon: Settings },
   { title: 'All Transactions', url: '/admin/transactions', icon: Receipt },
   { title: 'Pending Payments', url: '/admin/payments/pending', icon: CreditCard },
+  { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet },
 ];
 
 export function AdminSidebar() {

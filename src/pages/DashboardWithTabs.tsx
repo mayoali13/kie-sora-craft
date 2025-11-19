@@ -139,7 +139,7 @@ export default function DashboardWithTabs() {
               <div className="mb-8">
                 <h2 className="text-3xl font-bold mb-2">Referral Program</h2>
                 <p className="text-muted-foreground">
-                  Invite friends and earn 50 coins when they make their first purchase
+                  Invite friends and earn 30% commission when they make their first purchase
                 </p>
               </div>
               <ReferralSection />
