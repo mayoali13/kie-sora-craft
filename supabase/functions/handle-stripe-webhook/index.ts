@@ -79,7 +79,7 @@ serve(async (req) => {
             payment_method: 'stripe',
             amount: (session.amount_total || 0) / 100,
             currency: session.currency?.toUpperCase() || 'USD',
-            status: 'completed',
+            status: 'verified',
             transaction_id: session.id,
             metadata: { session_id: session.id }
           });

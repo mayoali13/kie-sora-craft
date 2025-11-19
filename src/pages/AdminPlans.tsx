@@ -20,6 +20,7 @@ interface PricingPlan {
   display_order: number;
   is_active: boolean;
   supports_long_video: boolean;
+  coins: number;
 }
 
 export default function AdminPlans() {
@@ -33,6 +34,7 @@ export default function AdminPlans() {
     currency: 'USD',
     features: [''],
     supports_long_video: false,
+    coins: '',
   });
 
   const { data: plans = [], isLoading } = useQuery({
@@ -95,7 +97,7 @@ export default function AdminPlans() {
   });
 
   const resetForm = () => {
-    setFormData({ name: '', price: '', currency: 'USD', features: [''], supports_long_video: false });
+    setFormData({ name: '', price: '', currency: 'USD', features: [''], supports_long_video: false, coins: '' });
     setEditingPlan(null);
   };
 
@@ -110,6 +112,7 @@ export default function AdminPlans() {
       display_order: editingPlan?.display_order ?? plans.length,
       is_active: true,
       supports_long_video: formData.supports_long_video,
+      coins: parseInt(formData.coins) || 0,
     };
 
     if (editingPlan) {
@@ -127,6 +130,7 @@ export default function AdminPlans() {
       currency: plan.currency,
       features: plan.features.length > 0 ? plan.features : [''],
       supports_long_video: plan.supports_long_video,
+      coins: plan.coins?.toString() || '0',
     });
     setIsDialogOpen(true);
   };
@@ -217,6 +221,20 @@ export default function AdminPlans() {
                 </div>
               </div>
               <div>
+                <Label htmlFor="coins">Coins to Award</Label>
+                <Input
+                  id="coins"
+                  type="number"
+                  value={formData.coins}
+                  onChange={(e) => setFormData({ ...formData, coins: e.target.value })}
+                  placeholder="0"
+                  required
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Number of coins user receives when payment is verified
+                </p>
+              </div>
+              <div>
                 <Label>Features</Label>
                 {formData.features.map((feature, index) => (
                   <div key={index} className="flex gap-2 mt-2">
@@ -281,6 +299,9 @@ export default function AdminPlans() {
                   <CardDescription className="text-2xl font-bold mt-2">
                     {plan.currency} ${plan.price}
                   </CardDescription>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {plan.coins} Coins
+                  </p>
                 </div>
                 <Badge variant={plan.is_active ? 'default' : 'secondary'}>
                   {plan.is_active ? 'Active' : 'Inactive'}
