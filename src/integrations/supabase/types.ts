@@ -311,6 +311,9 @@ export type Database = {
           id: string
           plan: string
           plan_id: string | null
+          referral_code: string | null
+          referral_earnings: number | null
+          referred_by: string | null
           status: string | null
         }
         Insert: {
@@ -321,6 +324,9 @@ export type Database = {
           id: string
           plan?: string
           plan_id?: string | null
+          referral_code?: string | null
+          referral_earnings?: number | null
+          referred_by?: string | null
           status?: string | null
         }
         Update: {
@@ -331,6 +337,9 @@ export type Database = {
           id?: string
           plan?: string
           plan_id?: string | null
+          referral_code?: string | null
+          referral_earnings?: number | null
+          referred_by?: string | null
           status?: string | null
         }
         Relationships: [
@@ -339,6 +348,13 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "pricing_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -369,6 +385,51 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string | null
+          id: string
+          purchase_completed: boolean | null
+          referred_id: string
+          referrer_id: string
+          reward_amount: number | null
+          rewarded_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          purchase_completed?: boolean | null
+          referred_id: string
+          referrer_id: string
+          reward_amount?: number | null
+          rewarded_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          purchase_completed?: boolean | null
+          referred_id?: string
+          referrer_id?: string
+          reward_amount?: number | null
+          rewarded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_id_fkey"
+            columns: ["referred_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       scenes: {
         Row: {
@@ -476,6 +537,7 @@ export type Database = {
         Args: { amount: number; user_id_param: string }
         Returns: boolean
       }
+      generate_referral_code: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
