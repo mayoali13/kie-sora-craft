@@ -70,8 +70,37 @@ export default function Auth() {
           description: 'Successfully signed in.',
         });
       } else {
+        // Check IP address before allowing signup
+        const { data: ipCheck, error: ipError } = await supabase.functions.invoke('check-signup-ip');
+        
+        if (ipError) {
+          console.error('IP check error:', ipError);
+          // Continue with signup even if IP check fails
+        } else if (ipCheck && !ipCheck.allowed) {
+          toast({
+            title: 'Account Creation Restricted',
+            description: ipCheck.message || 'You are not able to create multiple accounts.',
+            variant: 'destructive',
+          });
+          setIsLoading(false);
+          return;
+        }
+
         const { error } = await signUp(email, password, firstName, lastName);
         if (error) throw error;
+
+        // Record the IP after successful signup
+        const { data: { user: newUser } } = await supabase.auth.getUser();
+        if (newUser && ipCheck?.ip_address) {
+          try {
+            await supabase.functions.invoke('record-signup-ip', {
+              body: { userId: newUser.id, ipAddress: ipCheck.ip_address }
+            });
+          } catch (recordError) {
+            console.error('Error recording IP:', recordError);
+            // Don't block signup if recording fails
+          }
+        }
         
         // Process referral code if provided
         if (referralCode) {
