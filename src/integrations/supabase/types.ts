@@ -311,7 +311,9 @@ export type Database = {
           coins_updated_at: string | null
           created_at: string
           email: string
+          first_name: string | null
           id: string
+          last_name: string | null
           plan: string
           plan_id: string | null
           referral_balance: number | null
@@ -324,7 +326,9 @@ export type Database = {
           coins_updated_at?: string | null
           created_at?: string
           email: string
+          first_name?: string | null
           id: string
+          last_name?: string | null
           plan?: string
           plan_id?: string | null
           referral_balance?: number | null
@@ -337,7 +341,9 @@ export type Database = {
           coins_updated_at?: string | null
           created_at?: string
           email?: string
+          first_name?: string | null
           id?: string
+          last_name?: string | null
           plan?: string
           plan_id?: string | null
           referral_balance?: number | null
