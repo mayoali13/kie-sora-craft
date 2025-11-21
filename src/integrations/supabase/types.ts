@@ -443,18 +443,21 @@ export type Database = {
       registration_ips: {
         Row: {
           created_at: string | null
+          device_fingerprint: string | null
           id: string
           ip_address: string
           user_id: string
         }
         Insert: {
           created_at?: string | null
+          device_fingerprint?: string | null
           id?: string
           ip_address: string
           user_id: string
         }
         Update: {
           created_at?: string | null
+          device_fingerprint?: string | null
           id?: string
           ip_address?: string
           user_id?: string
