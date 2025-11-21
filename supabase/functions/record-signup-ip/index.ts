@@ -12,33 +12,34 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { userId, ipAddress } = await req.json();
+    const { userId, ipAddress, deviceFingerprint } = await req.json();
 
     if (!userId || !ipAddress) {
       throw new Error('userId and ipAddress are required');
     }
 
-    console.log('Recording signup IP:', ipAddress, 'for user:', userId);
+    console.log('Recording signup - IP:', ipAddress, 'Device:', deviceFingerprint, 'User:', userId);
 
     // Create Supabase client with service role
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Record the IP address
+    // Record the IP address and device fingerprint
     const { error: insertError } = await supabase
       .from('registration_ips')
       .insert({
         ip_address: ipAddress,
         user_id: userId,
+        device_fingerprint: deviceFingerprint,
       });
 
     if (insertError) {
-      console.error('Error recording IP:', insertError);
+      console.error('Error recording IP/device:', insertError);
       // Don't throw error - we don't want to block the signup process
-      // if IP recording fails
+      // if recording fails
     } else {
-      console.log('Successfully recorded IP for user:', userId);
+      console.log('Successfully recorded IP and device for user:', userId);
     }
 
     return new Response(

@@ -44,6 +44,18 @@ export default function Auth() {
     }
   }, [user, navigate]);
 
+  const getDeviceFingerprint = () => {
+    const fingerprint = {
+      userAgent: navigator.userAgent,
+      language: navigator.language,
+      platform: navigator.platform,
+      screenResolution: `${window.screen.width}x${window.screen.height}`,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      colorDepth: window.screen.colorDepth,
+    };
+    return btoa(JSON.stringify(fingerprint));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -70,12 +82,17 @@ export default function Auth() {
           description: 'Successfully signed in.',
         });
       } else {
-        // Check IP address before allowing signup
-        const { data: ipCheck, error: ipError } = await supabase.functions.invoke('check-signup-ip');
+        // Get device fingerprint
+        const deviceFingerprint = getDeviceFingerprint();
+        
+        // Check IP address and device before allowing signup
+        const { data: ipCheck, error: ipError } = await supabase.functions.invoke('check-signup-ip', {
+          body: { deviceFingerprint }
+        });
         
         if (ipError) {
-          console.error('IP check error:', ipError);
-          // Continue with signup even if IP check fails
+          console.error('IP/device check error:', ipError);
+          // Continue with signup even if check fails
         } else if (ipCheck && !ipCheck.allowed) {
           toast({
             title: 'Account Creation Restricted',
@@ -89,15 +106,19 @@ export default function Auth() {
         const { error } = await signUp(email, password, firstName, lastName);
         if (error) throw error;
 
-        // Record the IP after successful signup
+        // Record the IP and device after successful signup
         const { data: { user: newUser } } = await supabase.auth.getUser();
         if (newUser && ipCheck?.ip_address) {
           try {
             await supabase.functions.invoke('record-signup-ip', {
-              body: { userId: newUser.id, ipAddress: ipCheck.ip_address }
+              body: { 
+                userId: newUser.id, 
+                ipAddress: ipCheck.ip_address,
+                deviceFingerprint: ipCheck.device_fingerprint
+              }
             });
           } catch (recordError) {
-            console.error('Error recording IP:', recordError);
+            console.error('Error recording IP/device:', recordError);
             // Don't block signup if recording fails
           }
         }
