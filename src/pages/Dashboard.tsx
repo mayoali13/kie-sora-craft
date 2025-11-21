@@ -640,23 +640,6 @@ export default function Dashboard() {
                     </SelectContent>
                   </Select>
                 </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground">Watermark</Label>
-                  <Select 
-                    value={removeWatermark ? 'remove' : 'keep'} 
-                    onValueChange={(val) => setRemoveWatermark(val === 'remove')} 
-                    disabled={generating}
-                  >
-                    <SelectTrigger className="rounded-xl">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="remove">Remove</SelectItem>
-                      <SelectItem value="keep">Keep</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
 
               {/* Long Video Settings */}
