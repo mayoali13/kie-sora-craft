@@ -79,7 +79,7 @@ export default function Auth() {
         } else if (ipCheck && !ipCheck.allowed) {
           toast({
             title: 'Account Creation Restricted',
-            description: ipCheck.message || 'You are not able to create multiple accounts.',
+            description: 'You are not able to create multiple accounts',
             variant: 'destructive',
           });
           setIsLoading(false);
