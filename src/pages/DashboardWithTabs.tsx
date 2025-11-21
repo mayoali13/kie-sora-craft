@@ -25,6 +25,8 @@ export default function DashboardWithTabs() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
 
   useEffect(() => {
     // Set default tab to chat if no tab is specified
@@ -33,6 +35,7 @@ export default function DashboardWithTabs() {
     }
     loadCoins();
     checkAdmin();
+    loadUserProfile();
   }, []);
 
   const loadCoins = async () => {
@@ -41,10 +44,27 @@ export default function DashboardWithTabs() {
         .from('profiles')
         .select('coins')
         .eq('id', user?.id)
-        .single();
+        .maybeSingle();
       setCoins(data?.coins || 0);
     } catch (error) {
       console.error('Error loading coins:', error);
+    }
+  };
+
+  const loadUserProfile = async () => {
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('first_name, last_name')
+        .eq('id', user?.id)
+        .maybeSingle();
+      
+      if (data) {
+        setFirstName(data.first_name || '');
+        setLastName(data.last_name || '');
+      }
+    } catch (error) {
+      console.error('Error loading user profile:', error);
     }
   };
 
@@ -139,6 +159,12 @@ export default function DashboardWithTabs() {
                   <Shield className="h-4 w-4" />
                 </Button>
               )}
+              {(firstName || lastName) && (
+                <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
+                  <UserIcon className="h-4 w-4" />
+                  <span>{firstName} {lastName}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5">
                 <Coins className="h-4 w-4 text-primary" />
                 <span className="text-sm font-medium">{coins}</span>
@@ -219,7 +245,9 @@ export default function DashboardWithTabs() {
           <div className="h-full overflow-auto">
             <div className="max-w-2xl mx-auto p-6 space-y-6">
               <div className="mb-8">
-                <h2 className="text-3xl font-bold mb-2">Profile Settings</h2>
+                <h2 className="text-3xl font-bold mb-2">
+                  {firstName || lastName ? `Welcome, ${firstName} ${lastName}` : 'Profile Settings'}
+                </h2>
                 <p className="text-muted-foreground">
                   Manage your account settings and preferences
                 </p>
@@ -231,6 +259,17 @@ export default function DashboardWithTabs() {
                   <CardDescription>Your account details</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {(firstName || lastName) && (
+                    <div className="space-y-2">
+                      <Label>Full Name</Label>
+                      <Input 
+                        type="text" 
+                        value={`${firstName} ${lastName}`.trim()} 
+                        disabled 
+                        className="bg-muted font-medium"
+                      />
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label>Email</Label>
                     <Input 
